@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import com.example.a31daysofandroidai.ui.theme.A31DaysOfAndroidAITheme
-import com.example.a31daysofandroidai.ui.MainViewModel
+import com.example.a31daysofandroidai.ui.screen.MainViewModel
 import com.example.a31daysofandroidai.ui.screen.MainScreen
 
 class MainActivity : ComponentActivity() {

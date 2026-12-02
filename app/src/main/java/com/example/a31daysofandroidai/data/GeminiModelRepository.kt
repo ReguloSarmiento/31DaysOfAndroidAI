@@ -5,9 +5,14 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapNotNull
 
 interface GeminiModelRepository {
-    suspend fun send(prompt: String): ContentResponse
+    suspend fun countTokens(prompt: String): Int
+
+    fun streamContent(prompt: String): Flow<String>
 }
 
 class DefaultGeminiModelRepository(
@@ -15,14 +20,17 @@ class DefaultGeminiModelRepository(
         backend = GenerativeBackend.googleAI()
     ).generativeModel(GEMINI_MODEL)
 ) : GeminiModelRepository {
-    override suspend fun send(prompt: String): ContentResponse {
-        val reply = generativeModel.generateContent(prompt).text ?: "No answer provided"
-        val tokens = generativeModel.countTokens(prompt).totalTokens
-        return ContentResponse(
-            reply = reply,
-            totalTokens = tokens
-        )
+
+    override suspend fun countTokens(prompt: String): Int {
+        return generativeModel.countTokens(prompt).totalTokens
     }
+
+    override fun streamContent(prompt: String): Flow<String> {
+        return generativeModel.generateContentStream(prompt).mapNotNull { chunk ->
+            chunk.text?.takeIf(String::isNotEmpty)
+        }
+    }
+
 
     companion object {
         const val GEMINI_MODEL = "gemini-3.5-flash-lite"
