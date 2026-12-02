@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.a31daysofandroidai.ui.MainViewModel
 
 
 @Composable
@@ -36,6 +35,8 @@ fun MainScreen(
 ) {
     val promptText = rememberSaveable { mutableStateOf("") }
     val uiState by mainViewModel.mainUiState.collectAsStateWithLifecycle()
+    val isStreaming by mainViewModel.isStreaming.collectAsStateWithLifecycle()
+
     MainScreen(
         text = promptText.value,
         uiState = uiState,
@@ -46,6 +47,10 @@ fun MainScreen(
             mainViewModel.send(text)
             promptText.value = ""
         },
+        onCancel = {
+            mainViewModel.cancel()
+        },
+        isStreaming = isStreaming,
         modifier = modifier
     )
 }
@@ -56,6 +61,8 @@ fun MainScreen(
     onTextChange: (String) -> Unit,
     uiState: MainUiState,
     onSend: (String) -> Unit,
+    onCancel: () -> Unit,
+    isStreaming: Boolean,
     modifier: Modifier = Modifier
 ) {
     when (uiState) {
@@ -67,6 +74,7 @@ fun MainScreen(
                 modifier = modifier.padding(16.dp)
             )
         }
+
         is MainUiState.Loading -> {
             Box(
                 modifier = modifier
@@ -93,12 +101,25 @@ fun MainScreen(
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(text = uiState.reply, style = MaterialTheme.typography.bodyLarge)
+                Spacer(modifier = Modifier.size(8.dp))
+                if (uiState.ttft != null && uiState.totalTime != null) {
+                    Spacer(modifier = Modifier.size(4.dp))
+                    val ttftMs = uiState.ttft.inWholeMilliseconds
+                    val totalSec = uiState.totalTime.inWholeMilliseconds / 1000.0
+                    Text(
+                        text = "TTFT: $ttftMs ms · Total: ${String.format("%.1f", totalSec)} s",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
             }
         }
 
         is MainUiState.Error -> {
             Box(
-                modifier = modifier.fillMaxSize().padding(16.dp),
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text("Error: ${uiState.message}", color = MaterialTheme.colorScheme.error)
@@ -107,8 +128,11 @@ fun MainScreen(
     }
     TextFieldPrompt(
         text = text,
+        isStreaming = isStreaming,
         onTextChange = { onTextChange(it) },
-        onSend = { onSend(text) })
+        onSend = { onSend(text) },
+        onCancel = { onCancel() },
+    )
 }
 
 
@@ -116,8 +140,10 @@ fun MainScreen(
 fun TextFieldPrompt(
     modifier: Modifier = Modifier,
     text: String,
+    isStreaming: Boolean,
     onTextChange: (String) -> Unit,
-    onSend: (String) -> Unit
+    onSend: (String) -> Unit,
+    onCancel: () -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     Box(
@@ -134,14 +160,24 @@ fun TextFieldPrompt(
                 .padding(16.dp),
             placeholder = { Text("Ask Gemini...") },
             trailingIcon = {
-                TextButton(
-                    onClick = {
-                        onSend(text)
-                        keyboardController?.hide()
-                    },
-                    colors = ButtonDefaults.buttonColors(),
-                    enabled = text.isNotBlank()
-                ) { Text(text = "Send", textAlign = TextAlign.Center) }
+                if (isStreaming) {
+                    TextButton(
+                        onClick = {
+                            onCancel()
+                        },
+                        colors = ButtonDefaults.buttonColors(),
+                    ) { Text(text = "Cancel", textAlign = TextAlign.Center) }
+                } else {
+                    TextButton(
+                        onClick = {
+                            onSend(text)
+                            keyboardController?.hide()
+                        },
+                        colors = ButtonDefaults.buttonColors(),
+                        enabled = text.isNotBlank()
+                    ) { Text(text = "Send", textAlign = TextAlign.Center) }
+                }
+
             }
         )
     }
