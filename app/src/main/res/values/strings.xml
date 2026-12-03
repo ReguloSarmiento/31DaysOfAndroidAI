@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">A31DaysOfAndroidAI</string>
+    <string name="composer_placeholder">Ask Gemini…</string>
+    <string name="composer_button_content_description_send">send</string>
+    <string name="composer_button_content_description_stop">stop</string>
+    <string name="chat_screen_no_messages">No messages</string>
 </resources>
