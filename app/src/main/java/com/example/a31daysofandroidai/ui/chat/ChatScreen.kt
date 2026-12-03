@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.a31daysofandroidai.R
 import com.example.a31daysofandroidai.ui.chat.components.PromptComposer
 
@@ -37,7 +38,7 @@ import com.example.a31daysofandroidai.ui.chat.components.PromptComposer
 @Composable
 fun ChatScreen(
     modifier: Modifier = Modifier,
-    chatViewModel: ChatViewModel,
+    chatViewModel: ChatViewModel = viewModel(factory = ChatViewModel.factory)
 ) {
     val promptText = rememberSaveable { mutableStateOf("") }
     val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
@@ -56,6 +57,7 @@ fun ChatScreen(
                     chatViewModel.onEvent(event)
                     promptText.value = "" // Clear text on send
                 }
+
                 is ChatScreenEvent.CancelGeneration -> {
                     chatViewModel.onEvent(event)
                 }
@@ -117,6 +119,21 @@ fun ChatBodyContent(
 }
 
 @Composable
+fun ChatIdleContent(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = stringResource(R.string.chat_screen_no_messages),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Composable
 fun ChatScreen(
     uiState: ChatUiState.Chat,
     modifier: Modifier = Modifier
@@ -124,7 +141,10 @@ fun ChatScreen(
     val listState = rememberLazyListState()
 
     // Auto-scroll to bottom when new messages arrive or stream updates
-    LaunchedEffect(uiState.messages.size, (uiState.messages.lastOrNull() as? Message.Gemini)?.reply) {
+    LaunchedEffect(
+        uiState.messages.size,
+        (uiState.messages.lastOrNull() as? Message.Gemini)?.reply
+    ) {
         if (uiState.messages.isNotEmpty()) {
             listState.animateScrollToItem(uiState.messages.size - 1)
         }
@@ -164,6 +184,7 @@ fun ChatMessageItem(message: Message) {
                 }
             }
         }
+
         is Message.Gemini -> {
             val textColor = if (message.isError) {
                 MaterialTheme.colorScheme.onErrorContainer
@@ -185,8 +206,15 @@ fun ChatMessageItem(message: Message) {
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                Text(text = "Generating...", style = MaterialTheme.typography.bodyLarge, color = textColor)
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Text(
+                                    text = "Generating...",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = textColor
+                                )
                             }
                         } else {
                             Text(
@@ -201,7 +229,12 @@ fun ChatMessageItem(message: Message) {
                             val ttftMs = message.ttft.inWholeMilliseconds
                             val totalSec = message.totalTime.inWholeMilliseconds / 1000.0
                             Text(
-                                text = "Tokens: ${message.totalTokens} · TTFT: $ttftMs ms · Total: ${String.format("%.1f", totalSec)} s",
+                                text = "Tokens: ${message.totalTokens} · TTFT: $ttftMs ms · Total: ${
+                                    String.format(
+                                        "%.1f",
+                                        totalSec
+                                    )
+                                } s",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.tertiary
                             )
@@ -213,20 +246,7 @@ fun ChatMessageItem(message: Message) {
     }
 }
 
-@Composable
-fun ChatIdleContent(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = stringResource(R.string.chat_screen_no_messages),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(16.dp)
-        )
-    }
-}
+
 
 
 
