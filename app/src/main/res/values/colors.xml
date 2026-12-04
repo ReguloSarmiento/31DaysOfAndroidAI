@@ -7,4 +7,16 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- RoastCard Colors -->
+    <color name="roast_card_background">#FF14110F</color>
+    <color name="roast_code_background">#FF211C19</color>
+    <color name="roast_code_border">#FF3A322E</color>
+    <color name="roast_text">#FFF5EEEA</color>
+    <color name="roast_code_text">#FFD9CFCA</color>
+    <color name="roast_label_text">#FFB8ABA5</color>
+    <color name="roast_fix_text">#FF9BE3A4</color>
+    <color name="roast_score_red">#FFFF6B5E</color>
+    <color name="roast_score_amber">#FFFFB74D</color>
+    <color name="roast_score_green">#FF6FDD8B</color>
 </resources>

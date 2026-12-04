@@ -1,0 +1,343 @@
+package com.example.a31daysofandroidai.ui.roast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.a31daysofandroidai.data.Style
+import com.example.a31daysofandroidai.ui.roast.components.RoastCard
+
+
+@Composable
+fun RoastScreen(
+    modifier: Modifier = Modifier,
+    viewModel: RoastViewModel = viewModel(factory = RoastViewModel.factory),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var code by rememberSaveable { mutableStateOf("") }
+    var style by rememberSaveable { mutableStateOf(Style.EXAMPLES) }
+
+    RoastScreenContent(
+        code = code,
+        onCodeChanged = { code = it },
+        style = style,
+        onStyleChanged = { style = it },
+        onRoast = { viewModel.roastCode(code, style) },
+        onReset = { viewModel.reset() },
+        uiState = uiState,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun RoastScreenContent(
+    code: String,
+    onCodeChanged: (String) -> Unit,
+    style: Style,
+    onStyleChanged: (Style) -> Unit,
+    onRoast: () -> Unit,
+    onReset: () -> Unit,
+    uiState: RoastUiState,
+    modifier: Modifier = Modifier,
+) {
+    when (uiState) {
+        is RoastUiState.Idle -> {
+            RoastScreenIdle(
+                code = code,
+                onCodeChanged = onCodeChanged,
+                style = style,
+                onStyleChanged = onStyleChanged,
+                onRoast = onRoast,
+            )
+        }
+
+        is RoastUiState.Loading -> {
+            RoastLoadingContent(modifier = modifier)
+        }
+
+        is RoastUiState.Error -> {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = uiState.message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = onReset) {
+                    Text("Try Again")
+                }
+            }
+        }
+
+        is RoastUiState.Success -> {
+            BackHandler {
+                onReset()
+            }
+
+            val parsed = remember(uiState.result, uiState.isStreaming) {
+                if (uiState.isStreaming) null else parseRoastResponse(uiState.result)
+            }
+
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (parsed != null) {
+                    RoastCard(
+                        code = code,
+                        roast = parsed.roast,
+                        fix = parsed.fix,
+                        score = parsed.score,
+                        onReset = onReset,
+                    )
+                } else {
+                    Text(
+                        text = uiState.result,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RoastScreenIdle(
+    code: String,
+    onCodeChanged: (String) -> Unit,
+    style: Style,
+    onStyleChanged: (Style) -> Unit,
+    onRoast: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        bottomBar = {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+            ) {
+                Button(
+                    onClick = onRoast,
+                    enabled = code.isNotBlank(),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF9E3C14),
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(16.dp)
+                        .height(56.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Whatshot,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Roast me",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column {
+                Text(
+                    text = "Roast my code",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Paste some Kotlin. Get judged.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "Your Kotlin code",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = onCodeChanged,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp,
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    ),
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Roast style",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Style.entries.forEach { option ->
+                        val selected = option == style
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onStyleChanged(option) },
+                            label = { Text(text = stringResource(option.label)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(0xFFFFD4C4),
+                                selectedLabelColor = Color(0xFF5C1C06),
+                                selectedLeadingIconColor = Color(0xFF5C1C06),
+                            ),
+                            leadingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RoastLoadingContent(modifier: Modifier = Modifier) {
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(48.dp),
+                color = Color(0xFF9E3C14),
+                strokeWidth = 4.dp,
+            )
+            Text(
+                text = "Roasting in progress...",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RoastScreenPreview() {
+    RoastScreenContent(
+        code = "fun main() {\n    println(\"hi\")\n}",
+        onCodeChanged = {},
+        style = Style.PERSONA,
+        onStyleChanged = {},
+        onRoast = {},
+        onReset = {},
+        uiState = RoastUiState.Idle,
+    )
+}

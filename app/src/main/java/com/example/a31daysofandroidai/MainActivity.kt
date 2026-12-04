@@ -22,8 +22,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.a31daysofandroidai.ui.chat.ChatScreen
+import com.example.a31daysofandroidai.ui.roast.RoastScreen
 import com.example.a31daysofandroidai.ui.sampling.SamplingPlaygroundScreen
-import com.example.a31daysofandroidai.ui.sampling.tabs
 import com.example.a31daysofandroidai.ui.theme.A31DaysOfAndroidAITheme
 
 class MainActivity : ComponentActivity() {
@@ -65,9 +65,18 @@ private fun AppRoot() {
         ) {
             when (selectedTab) {
                 0 -> ChatScreen()
-                else -> SamplingPlaygroundScreen(topBarWindowInsets = WindowInsets(0))
+                1 -> SamplingPlaygroundScreen(topBarWindowInsets = WindowInsets(0))
+                else -> RoastScreen()
             }
         }
     }
 }
 
+enum class Tabs(val title: String) {
+    GEMINI_CHAT(title = "Gemini Chat"),
+    PLAYGROUND(title = "Sampling"),
+
+    ROAST_CODE(title = "Roast my code")
+}
+
+val tabs = listOf(Tabs.GEMINI_CHAT, Tabs.PLAYGROUND, Tabs.ROAST_CODE)

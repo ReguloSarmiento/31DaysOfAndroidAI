@@ -1,4 +1,4 @@
-package com.example.a31daysofandroidai.ui.sampling
+package com.example.a31daysofandroidai.data
 
 import kotlin.math.exp
 import kotlin.random.Random

@@ -1,10 +1,10 @@
 package com.example.a31daysofandroidai
 
 import com.example.a31daysofandroidai.ui.sampling.SamplingViewModel
-import com.example.a31daysofandroidai.ui.sampling.pick
-import com.example.a31daysofandroidai.ui.sampling.probabilities
-import com.example.a31daysofandroidai.ui.sampling.scores
-import com.example.a31daysofandroidai.ui.sampling.shortlist
+import com.example.a31daysofandroidai.data.pick
+import com.example.a31daysofandroidai.data.probabilities
+import com.example.a31daysofandroidai.data.scores
+import com.example.a31daysofandroidai.data.shortlist
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

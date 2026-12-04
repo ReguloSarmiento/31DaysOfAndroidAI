@@ -4,4 +4,13 @@
     <string name="composer_button_content_description_send">send</string>
     <string name="composer_button_content_description_stop">stop</string>
     <string name="chat_screen_no_messages">No messages</string>
+
+
+    <string name="style_plain">Plain</string>
+    <string name="style_persona">Persona</string>
+    <string name="style_persona_examples">Persona + examples</string>
+
+    <string name="roast_fix_label">THE FIX</string>
+    <string name="roast_card_footer">Roast another code</string>
+
 </resources>
