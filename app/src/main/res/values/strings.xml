@@ -20,5 +20,8 @@
     <string name="roast_your_kotlin_code">Your Kotlin code</string>
     <string name="roast_style_label">Roast style</string>
     <string name="roast_in_progress">Roasting in progress…</string>
+    <string name="roast_footer_text">Roasted by my own AI app · #31DaysOfAndroidAI</string>
+    <string name="roast_btn_share">Share Roast Card</string>
+    <string name="roast_share_title">Share Roast Card</string>
 
 </resources>

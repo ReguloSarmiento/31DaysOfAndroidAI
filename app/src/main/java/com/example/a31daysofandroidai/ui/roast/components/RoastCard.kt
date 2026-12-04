@@ -162,6 +162,13 @@ fun RoastCard(
                     )
                 }
             }
+
+            Text(
+                text = stringResource(id = R.string.roast_footer_text),
+                color = colorResource(id = R.color.roast_label_text),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
