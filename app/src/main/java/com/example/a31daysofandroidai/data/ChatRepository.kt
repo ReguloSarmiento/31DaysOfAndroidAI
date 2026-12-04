@@ -6,20 +6,19 @@ import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 
-interface GeminiModelRepository {
+interface ChatRepository {
     suspend fun countTokens(prompt: String): Int
 
     fun streamContent(prompt: String): Flow<String>
 }
 
-class DefaultGeminiModelRepository(
+class DefaultChatRepository(
     val generativeModel: GenerativeModel = Firebase.ai(
         backend = GenerativeBackend.googleAI()
     ).generativeModel(GEMINI_MODEL)
-) : GeminiModelRepository {
+) : ChatRepository {
 
     override suspend fun countTokens(prompt: String): Int {
         return generativeModel.countTokens(prompt).totalTokens

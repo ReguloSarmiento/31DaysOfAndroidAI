@@ -14,11 +14,4 @@ data class SamplingUiState(
     val pickCounts: List<Pair<String, Int>> = emptyList(),
 )
 
-enum class Tabs(val title: String) {
-    GEMINI_CHAT(title = "Gemini Chat"),
-    PLAYGROUND(title = "Sampling Playground")
-}
-
-val tabs = listOf(Tabs.GEMINI_CHAT, Tabs.PLAYGROUND)
-
 

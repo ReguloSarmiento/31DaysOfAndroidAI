@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.a31daysofandroidai.data.DefaultGeminiModelRepository
-import com.example.a31daysofandroidai.data.GeminiModelRepository
+import com.example.a31daysofandroidai.data.DefaultChatRepository
+import com.example.a31daysofandroidai.data.ChatRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +21,7 @@ import kotlin.time.Duration
 import kotlin.time.TimeSource
 
 class ChatViewModel(
-    val repository: GeminiModelRepository
+    val repository: ChatRepository
 ) : ViewModel() {
 
     private val _messages = MutableStateFlow<List<Message>>(emptyList())
@@ -157,7 +157,7 @@ class ChatViewModel(
         val factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 ChatViewModel(
-                    repository = DefaultGeminiModelRepository()
+                    repository = DefaultChatRepository()
                 )
             }
         }
