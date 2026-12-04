@@ -84,12 +84,16 @@ fun RoastScreen(
 
     RoastScreenContent(
         code = code,
-        onCodeChanged = { code = it },
         style = style,
-        onStyleChanged = { style = it },
-        onRoast = { viewModel.roastCode(code, style) },
-        onReset = { viewModel.reset() },
         uiState = uiState,
+        onEvent = { event ->
+            when (event) {
+                is RoastUiEvent.CodeChanged -> code = event.code
+                is RoastUiEvent.StyleChanged -> style = event.style
+                is RoastUiEvent.SubmitRoast -> viewModel.roastCode(code, style)
+                is RoastUiEvent.Reset -> viewModel.reset()
+            }
+        },
         modifier = modifier,
     )
 }
@@ -97,22 +101,17 @@ fun RoastScreen(
 @Composable
 fun RoastScreenContent(
     code: String,
-    onCodeChanged: (String) -> Unit,
     style: Style,
-    onStyleChanged: (Style) -> Unit,
-    onRoast: () -> Unit,
-    onReset: () -> Unit,
     uiState: RoastUiState,
+    onEvent: (RoastUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (uiState) {
         is RoastUiState.Idle -> {
             RoastScreenIdle(
                 code = code,
-                onCodeChanged = onCodeChanged,
                 style = style,
-                onStyleChanged = onStyleChanged,
-                onRoast = onRoast,
+                onEvent = onEvent,
             )
         }
 
@@ -130,7 +129,7 @@ fun RoastScreenContent(
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Button(onClick = onReset) {
+                Button(onClick = { onEvent(RoastUiEvent.Reset) }) {
                     Text(text = stringResource(R.string.roast_try_again))
                 }
             }
@@ -138,7 +137,7 @@ fun RoastScreenContent(
 
         is RoastUiState.Success -> {
             BackHandler {
-                onReset()
+                onEvent(RoastUiEvent.Reset)
             }
 
             val parsed = remember(uiState.result, uiState.isStreaming) {
@@ -162,7 +161,7 @@ fun RoastScreenContent(
                         roast = parsed.roast,
                         fix = parsed.fix,
                         score = parsed.score,
-                        onReset = onReset,
+                        onReset = { onEvent(RoastUiEvent.Reset) },
                         modifier = Modifier.drawWithContent {
                             graphicsLayer.record {
                                 this@drawWithContent.drawContent()
@@ -206,12 +205,37 @@ fun RoastScreenContent(
 }
 
 @Composable
-fun RoastScreenIdle(
+fun RoastScreenContent(
     code: String,
     onCodeChanged: (String) -> Unit,
     style: Style,
     onStyleChanged: (Style) -> Unit,
     onRoast: () -> Unit,
+    onReset: () -> Unit,
+    uiState: RoastUiState,
+    modifier: Modifier = Modifier,
+) {
+    RoastScreenContent(
+        code = code,
+        style = style,
+        uiState = uiState,
+        onEvent = { event ->
+            when (event) {
+                is RoastUiEvent.CodeChanged -> onCodeChanged(event.code)
+                is RoastUiEvent.StyleChanged -> onStyleChanged(event.style)
+                is RoastUiEvent.SubmitRoast -> onRoast()
+                is RoastUiEvent.Reset -> onReset()
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun RoastScreenIdle(
+    code: String,
+    style: Style,
+    onEvent: (RoastUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -223,7 +247,7 @@ fun RoastScreenIdle(
                 tonalElevation = 3.dp,
             ) {
                 Button(
-                    onClick = onRoast,
+                    onClick = { onEvent(RoastUiEvent.SubmitRoast) },
                     enabled = code.isNotBlank(),
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF9E3C14),
@@ -290,7 +314,7 @@ fun RoastScreenIdle(
 
                 OutlinedTextField(
                     value = code,
-                    onValueChange = onCodeChanged,
+                    onValueChange = { onEvent(RoastUiEvent.CodeChanged(it)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -319,7 +343,7 @@ fun RoastScreenIdle(
                         val selected = option == style
                         FilterChip(
                             selected = selected,
-                            onClick = { onStyleChanged(option) },
+                            onClick = { onEvent(RoastUiEvent.StyleChanged(option)) },
                             label = { Text(text = stringResource(option.label)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFFFFD4C4),
