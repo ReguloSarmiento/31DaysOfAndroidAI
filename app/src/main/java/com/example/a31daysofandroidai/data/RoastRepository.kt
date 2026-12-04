@@ -14,14 +14,11 @@ interface RoastRepository {
 
 class DefaultRoastRepository : RoastRepository {
 
-    private val models: Map<Style, Lazy<GenerativeModel>> =
-        Style.entries.associateWith { style -> lazy { modelFor(style) } }
-
     override fun roastCode(
         code: String,
         style: Style
     ): Flow<String> {
-        val model = models.getValue(style).value
+        val model = modelFor(style)
         return model.generateContentStream(code)
             .mapNotNull { chunk -> chunk.text?.takeIf { it.isNotEmpty() } }
     }

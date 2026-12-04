@@ -13,4 +13,12 @@
     <string name="roast_fix_label">THE FIX</string>
     <string name="roast_card_footer">Roast another code</string>
 
+    <string name="roast_try_again">Try Again</string>
+    <string name="roast_btn_roast_me">Roast me</string>
+    <string name="roast_title">Roast my code</string>
+    <string name="roast_subtitle">Paste some Kotlin. Get judged.</string>
+    <string name="roast_your_kotlin_code">Your Kotlin code</string>
+    <string name="roast_style_label">Roast style</string>
+    <string name="roast_in_progress">Roasting in progress…</string>
+
 </resources>
