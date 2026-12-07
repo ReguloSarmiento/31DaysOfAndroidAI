@@ -69,7 +69,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.a31daysofandroidai.R
-import com.example.a31daysofandroidai.data.Style
+import com.example.a31daysofandroidai.data.roast.Style
 import com.example.a31daysofandroidai.ui.roast.components.RoastCard
 
 

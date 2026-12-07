@@ -1,6 +1,6 @@
 package com.example.a31daysofandroidai.ui.roast
 
-import com.example.a31daysofandroidai.data.Style
+import com.example.a31daysofandroidai.data.roast.Style
 
 sealed interface RoastUiEvent {
     data class CodeChanged(val code: String) : RoastUiEvent

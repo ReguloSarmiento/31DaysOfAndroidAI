@@ -1,4 +1,4 @@
-package com.example.a31daysofandroidai.data
+package com.example.a31daysofandroidai.data.chat
 
 
 import com.google.firebase.Firebase

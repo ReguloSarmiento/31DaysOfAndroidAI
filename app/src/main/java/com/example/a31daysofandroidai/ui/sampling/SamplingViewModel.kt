@@ -1,10 +1,10 @@
 package com.example.a31daysofandroidai.ui.sampling
 
 import androidx.lifecycle.ViewModel
-import com.example.a31daysofandroidai.data.pick
-import com.example.a31daysofandroidai.data.probabilities
-import com.example.a31daysofandroidai.data.scores
-import com.example.a31daysofandroidai.data.shortlist
+import com.example.a31daysofandroidai.data.sampling.pick
+import com.example.a31daysofandroidai.data.sampling.probabilities
+import com.example.a31daysofandroidai.data.sampling.scores
+import com.example.a31daysofandroidai.data.sampling.shortlist
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

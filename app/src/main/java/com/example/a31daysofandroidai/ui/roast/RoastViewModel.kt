@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.a31daysofandroidai.data.DefaultRoastRepository
-import com.example.a31daysofandroidai.data.RoastRepository
-import com.example.a31daysofandroidai.data.Style
+import com.example.a31daysofandroidai.data.roast.DefaultRoastRepository
+import com.example.a31daysofandroidai.data.roast.RoastRepository
+import com.example.a31daysofandroidai.data.roast.Style
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

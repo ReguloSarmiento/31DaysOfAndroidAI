@@ -1,4 +1,4 @@
-package com.example.a31daysofandroidai.data
+package com.example.a31daysofandroidai.data.roast
 
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel

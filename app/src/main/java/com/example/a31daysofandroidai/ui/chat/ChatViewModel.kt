@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.a31daysofandroidai.data.DefaultChatRepository
-import com.example.a31daysofandroidai.data.ChatRepository
+import com.example.a31daysofandroidai.data.chat.DefaultChatRepository
+import com.example.a31daysofandroidai.data.chat.ChatRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
