@@ -24,4 +24,52 @@
     <string name="roast_btn_share">Share Roast Card</string>
     <string name="roast_share_title">Share Roast Card</string>
 
+    <string name="interview_setup_title">Ready for your interview?</string>
+    <string name="interview_setup_subtitle">Select your topic and level to begin a tailored mock interview session.</string>
+    <string name="interview_setup_topic_label">Topic</string>
+    <string name="interview_setup_level_label">Level</string>
+    <string name="interview_setup_start_btn">Start interview</string>
+    <string name="interview_question_progress">Question %1$d of %2$d</string>
+    <string name="interview_topic_level">%1$s • %2$s</string>
+    <string name="interview_answer_placeholder">Type your answer…</string>
+    <string name="interview_send_btn">Send</string>
+    <string name="interview_thinking">Interviewer is thinking…</string>
+    <string name="interview_token_count">%,d tokens</string>
+    <string name="interview_token_cost">$%.4f</string>
+    <string name="interview_error_dismiss">Dismiss</string>
+    <string name="interview_scorecard_title">Interview Score</string>
+    <string name="interview_scorecard_out_of">/10</string>
+    <string name="interview_scorecard_strongest">Strongest Answer</string>
+    <string name="interview_scorecard_weakest">Weakest Answer</string>
+    <string name="interview_scorecard_study_next">Study Next</string>
+    <string name="interview_scorecard_summary">Feedback Summary</string>
+    <string name="interview_memory_comparison_title">MEMORY COMPARISON (ANSWER %1$d)</string>
+    <string name="interview_memory_full">Full Memory</string>
+    <string name="interview_memory_last3">Last 3 Turns</string>
+    <string name="interview_share_btn">Share</string>
+    <string name="interview_share_chooser">Share Interview Scorecard</string>
+    <string name="interview_share_text">Android Mock Interview (%1$s • %2$s)\nScore: %3$d/10\nStrongest: %4$s\nWeakest: %5$s\nStudy next: %6$s</string>
+    <string name="interview_new_btn">New interview</string>
+
+    <string name="device_check_title">Can my phone run AI?</string>
+    <string name="device_check_android_version">Android SDK %1$d</string>
+    <string name="device_check_total_ram">Total RAM</string>
+    <string name="device_check_free_ram">Free RAM</string>
+    <string name="device_check_free_storage">Free storage</string>
+    <string name="device_check_gb_one_decimal">%.1f GB</string>
+    <string name="device_check_gb_two_decimals">%.2f GB</string>
+    <string name="device_check_nano_title">Gemini Nano</string>
+    <string name="device_check_nano_checking">Checking AICore availability…</string>
+    <string name="device_check_catalogue_title">Local model catalogue</string>
+    <string name="device_check_fit_fits">Fits</string>
+    <string name="device_check_fit_tight">Tight</string>
+    <string name="device_check_fit_no_room">No room</string>
+    <string name="device_check_rule_of_thumb">Rule of thumb: model + KV cache ≈ 1.3 × file size; one app should use at most about a third of RAM.</string>
+    <string name="device_check_report_title">Shareable report card</string>
+    <string name="device_check_biggest_fit_label">Biggest model that fits</string>
+    <string name="device_check_no_model_fits">None of the catalogued models fit</string>
+    <string name="device_check_report_footer">Checked by my own AI app · #31DaysOfAndroidAI</string>
+    <string name="device_check_share_btn">Share report card</string>
+    <string name="device_check_share_chooser">Share AI compatibility report</string>
+
 </resources>

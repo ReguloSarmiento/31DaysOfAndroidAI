@@ -1,12 +1,16 @@
 package com.example.a31daysofandroidai.ui.interview
 
+import com.example.a31daysofandroidai.data.interview.MemoryComparison
 import com.example.a31daysofandroidai.data.interview.Usage
+import java.util.UUID
 
 enum class Sender { USER, INTERVIEWER }
 
 data class InterviewMessage(
+    val id: String = UUID.randomUUID().toString(),
     val sender: Sender,
-    val text: String,
+    val text: String = "",
+    val isThinking: Boolean = false,
 )
 
 sealed interface Screen {
@@ -15,32 +19,20 @@ sealed interface Screen {
     data object Scorecard : Screen
 }
 
-data class RequestTokenRecord(
-    val requestId: Int,
-    val usage: Usage,
-)
-
-data class MemoryComparison(
-    val fullMemoryResponse: String,
-    val fullMemoryUsage: Usage,
-    val last3Response: String,
-    val last3Usage: Usage,
-)
-
 data class InterviewUiState(
     val screen: Screen = Screen.Setup,
     val topic: String = "Coroutines",
     val level: String = "Senior",
     val questionNumber: Int = 1,
-    val questionText: String = "",
     val messages: List<InterviewMessage> = emptyList(),
     val isGenerating: Boolean = false,
-    val tokenRecords: List<RequestTokenRecord> = emptyList(),
+    val tokenRecords: List<Usage> = emptyList(),
     val totalUsage: Usage = Usage(0, 0),
     val memoryComparison: MemoryComparison? = null,
-    val finalScore: Int = 7,
-    val strongest: String = "Answer 2: Excellent explanation of continuation mechanics.",
-    val weakest: String = "Answer 4: Missed supervision scope cancellation details.",
-    val studyNext: String = "SupervisorJob and exception propagation",
+    val finalScore: Int = 0,
+    val strongest: String = "",
+    val weakest: String = "",
+    val studyNext: String = "",
+    val rawScorecardSummary: String = "",
     val errorMessage: String? = null,
 )

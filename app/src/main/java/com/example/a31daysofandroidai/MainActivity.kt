@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.a31daysofandroidai.ui.chat.ChatScreen
+import com.example.a31daysofandroidai.ui.devicecheck.DeviceCheckScreen
 import com.example.a31daysofandroidai.ui.interview.InterviewScreen
 import com.example.a31daysofandroidai.ui.roast.RoastScreen
 import com.example.a31daysofandroidai.ui.sampling.SamplingPlaygroundScreen
@@ -45,7 +46,7 @@ private fun AppRoot() {
 
     Column(modifier = Modifier.fillMaxSize()) {
         Surface {
-            PrimaryTabRow(
+            PrimaryScrollableTabRow(
                 selectedTabIndex = selectedTab,
                 modifier = Modifier.statusBarsPadding(),
             ) {
@@ -68,7 +69,8 @@ private fun AppRoot() {
                 0 -> ChatScreen()
                 1 -> SamplingPlaygroundScreen(topBarWindowInsets = WindowInsets(0))
                 2 -> RoastScreen()
-                else -> InterviewScreen()
+                3 -> InterviewScreen()
+                else -> DeviceCheckScreen()
             }
         }
     }
@@ -78,7 +80,8 @@ enum class Tabs(val title: String) {
     GEMINI_CHAT(title = "Gemini Chat"),
     PLAYGROUND(title = "Sampling"),
     ROAST_CODE(title = "Roast my code"),
-    INTERVIEW(title = "AI Interviewer")
+    INTERVIEW(title = "AI Interviewer"),
+    DEVICE_CHECK(title = "Can my phone run AI?")
 }
 
-val tabs = listOf(Tabs.GEMINI_CHAT, Tabs.PLAYGROUND, Tabs.ROAST_CODE, Tabs.INTERVIEW)
+val tabs = listOf(Tabs.GEMINI_CHAT, Tabs.PLAYGROUND, Tabs.ROAST_CODE, Tabs.INTERVIEW, Tabs.DEVICE_CHECK)
