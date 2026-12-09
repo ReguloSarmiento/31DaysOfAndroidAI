@@ -8,10 +8,19 @@ import com.google.firebase.ai.type.GenerateContentResponse
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
 
+const val TOTAL_INTERVIEW_QUESTIONS = 5
+
 data class Usage(val input: Int, val output: Int) {
     // gemini-3.5-flash-lite, paid tier, December 2026
     val usd get() = (input * 0.30 + output * 2.50) / 1_000_000
 }
+
+data class MemoryComparison(
+    val fullMemoryResponse: String,
+    val fullMemoryUsage: Usage,
+    val last3Response: String,
+    val last3Usage: Usage,
+)
 
 fun GenerateContentResponse.usage() = Usage(
     input = usageMetadata?.promptTokenCount ?: 0,
@@ -25,8 +34,8 @@ fun interviewer(topic: String, level: String) = """
     Rules:
     - Ask one question at a time, under 40 words.
     - Build on my earlier answers. If one was vague, incomplete, or incorrect, provide a clear explanation of the correct concept and ideal answer so I can learn, before asking the next question or concluding.
-    - The app labels my answers, for example "Answer 2 of 5".
-    - After "Answer 5 of 5", stop asking and write only this:
+    - The app labels my answers, for example "Answer 2 of $TOTAL_INTERVIEW_QUESTIONS".
+    - After "Answer $TOTAL_INTERVIEW_QUESTIONS of $TOTAL_INTERVIEW_QUESTIONS", stop asking and write only this:
       Score: n/10
       Strongest: the answer number and why, in one line
       Weakest: the answer number and why, with the correct explanation/solution in one line
@@ -46,16 +55,19 @@ enum class Memory { FULL, LAST_3 }
 class Interview(private val model: GenerativeModel) {
     private val history = mutableListOf<Content>()
 
+    fun visibleHistory(memory: Memory): List<Content> = when (memory) {
+        Memory.FULL -> history.toList()
+        Memory.LAST_3 -> history.takeLast(6) // 3 user messages + 3 model replies
+    }
+
     suspend fun ask(message: String, memory: Memory): GenerateContentResponse {
-        val visible = when (memory) {
-            Memory.FULL -> history.toList()
-            Memory.LAST_3 -> history.takeLast(6) // 3 messages + 3 replies
-        }
+        val visible = visibleHistory(memory)
         return model.startChat(visible).sendMessage(message)
     }
 
     fun remember(message: String, reply: GenerateContentResponse) {
+        val replyContent = reply.candidates.firstOrNull()?.content ?: return
         history += content("user") { text(message) }
-        history += reply.candidates.first().content
+        history += replyContent
     }
 }
