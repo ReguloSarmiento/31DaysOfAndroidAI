@@ -12,7 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.a31daysofandroidai"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -54,8 +54,14 @@ dependencies {
     implementation(libs.material.icons.extended)
 
 
+    implementation("com.google.mlkit:genai-summarization:1.0.0-beta1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.10.2")
+
+
+
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
