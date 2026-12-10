@@ -54,8 +54,9 @@ dependencies {
     implementation(libs.material.icons.extended)
 
 
-    implementation("com.google.mlkit:genai-summarization:1.0.0-beta1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.10.2")
+    implementation(libs.mlkit.genai.summarization)
+    implementation(libs.mlkit.genai.prompt)
+    implementation(libs.kotlinx.coroutines.guava)
 
 
 
