@@ -32,6 +32,6 @@ class DefaultDeviceCheckRepository(
     }
 
     override suspend fun checkNanoStatus(): NanoStatus = withContext(ioDispatcher) {
-        checkNano(appContext)
+        checkNano()
     }
 }

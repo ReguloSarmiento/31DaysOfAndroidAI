@@ -26,6 +26,7 @@ import com.example.a31daysofandroidai.ui.devicecheck.DeviceCheckScreen
 import com.example.a31daysofandroidai.ui.interview.InterviewScreen
 import com.example.a31daysofandroidai.ui.roast.RoastScreen
 import com.example.a31daysofandroidai.ui.sampling.SamplingPlaygroundScreen
+import com.example.a31daysofandroidai.ui.summarizer.OfflineSummarizerScreen
 import com.example.a31daysofandroidai.ui.theme.A31DaysOfAndroidAITheme
 
 class MainActivity : ComponentActivity() {
@@ -70,7 +71,8 @@ private fun AppRoot() {
                 1 -> SamplingPlaygroundScreen(topBarWindowInsets = WindowInsets(0))
                 2 -> RoastScreen()
                 3 -> InterviewScreen()
-                else -> DeviceCheckScreen()
+                4 -> DeviceCheckScreen()
+                else -> OfflineSummarizerScreen()
             }
         }
     }
@@ -81,7 +83,10 @@ enum class Tabs(val title: String) {
     PLAYGROUND(title = "Sampling"),
     ROAST_CODE(title = "Roast my code"),
     INTERVIEW(title = "AI Interviewer"),
+
+    SUMMARIZER(title = "Offline Summariser"),
     DEVICE_CHECK(title = "Can my phone run AI?")
+
 }
 
-val tabs = listOf(Tabs.GEMINI_CHAT, Tabs.PLAYGROUND, Tabs.ROAST_CODE, Tabs.INTERVIEW, Tabs.DEVICE_CHECK)
+val tabs = listOf(Tabs.GEMINI_CHAT, Tabs.PLAYGROUND, Tabs.ROAST_CODE, Tabs.INTERVIEW, Tabs.DEVICE_CHECK, Tabs.SUMMARIZER)

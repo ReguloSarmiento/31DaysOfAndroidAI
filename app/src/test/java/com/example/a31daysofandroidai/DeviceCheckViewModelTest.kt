@@ -64,7 +64,7 @@ class DeviceCheckViewModelTest {
         assertNull(loadingState.nanoStatus)
         assertEquals(catalogue.size, loadingState.models.size)
         // With 12 GB RAM, 12 * 0.35 = 4.2 GB limit: 2.58 * 1.3 = 3.354 (FITS), 3.65 * 1.3 = 4.745 (TIGHT)
-        assertEquals("Gemma 4 E2B", loadingState.biggestFitModel?.name)
+        assertEquals("Google Gemini Nano 4 Full (Gemma 4 E2B)", loadingState.biggestFitModel?.name)
         assertEquals(Fit.TIGHT, loadingState.models.last().fit)
 
         nanoDeferred.complete(NanoStatus.AVAILABLE)

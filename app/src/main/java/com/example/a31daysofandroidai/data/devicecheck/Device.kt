@@ -4,10 +4,13 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.StatFs
+import android.util.Log
 import com.google.mlkit.genai.common.FeatureStatus
-import com.google.mlkit.genai.summarization.Summarization
-import com.google.mlkit.genai.summarization.SummarizerOptions
-import kotlinx.coroutines.guava.await
+import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.generationConfig
+import com.google.mlkit.genai.prompt.modelConfig
+import com.google.mlkit.genai.prompt.ModelReleaseStage
+import com.google.mlkit.genai.prompt.ModelPreference
 import kotlin.coroutines.cancellation.CancellationException
 
 data class DeviceFacts(
@@ -42,37 +45,82 @@ enum class NanoStatus(val label: String) {
     UNAVAILABLE("Not supported on this phone. Use the cloud"),
 }
 
-suspend fun checkNano(context: Context): NanoStatus {
-    val summarizer = Summarization.getClient(
-        SummarizerOptions.builder(context)
-            .setInputType(SummarizerOptions.InputType.ARTICLE)
-            .setOutputType(SummarizerOptions.OutputType.ONE_BULLET)
-            .setLanguage(SummarizerOptions.Language.ENGLISH)
-            .build()
-    )
-    return try {
-        when (summarizer.checkFeatureStatus().await()) {
-            FeatureStatus.AVAILABLE -> NanoStatus.AVAILABLE
-            FeatureStatus.DOWNLOADABLE -> NanoStatus.DOWNLOADABLE
-            FeatureStatus.DOWNLOADING -> NanoStatus.DOWNLOADING
-            else -> NanoStatus.UNAVAILABLE
+private data class ModelCandidate(
+    val label: String,
+    val stage: Int,
+    val preference: Int,
+)
+
+private val nanoCandidates = listOf(
+    ModelCandidate("Preview Fast", ModelReleaseStage.PREVIEW, ModelPreference.FAST),
+    ModelCandidate("Preview Full", ModelReleaseStage.PREVIEW, ModelPreference.FULL),
+    ModelCandidate("Stable Full", ModelReleaseStage.STABLE, ModelPreference.FULL),
+)
+
+/**
+ * Checks Gemini Nano / AICore feature availability across all candidate model configurations
+ * (Preview Fast, Preview Full, Stable Full) without triggering model downloads.
+ */
+suspend fun checkNano(): NanoStatus {
+    var bestStatus = FeatureStatus.UNAVAILABLE
+
+    for (candidate in nanoCandidates) {
+        val model = try {
+            Generation.getClient(
+                generationConfig {
+                    modelConfig = modelConfig {
+                        releaseStage = candidate.stage
+                        preference = candidate.preference
+                    }
+                }
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.d("DeviceCheck", "${candidate.label} client creation failed: ${e.message}")
+            continue
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        NanoStatus.UNAVAILABLE
-    } finally {
-        summarizer.close()
+
+        try {
+            val status = model.checkStatus()
+            Log.d("DeviceCheck", "${candidate.label} status: $status")
+
+            when (status) {
+                FeatureStatus.AVAILABLE -> {
+                    bestStatus = FeatureStatus.AVAILABLE
+                    break
+                }
+                FeatureStatus.DOWNLOADABLE, FeatureStatus.DOWNLOADING -> {
+                    if (bestStatus == FeatureStatus.UNAVAILABLE) {
+                        bestStatus = status
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            try { model.close() } catch (_: Exception) {}
+            throw e
+        } catch (e: Exception) {
+            Log.d("DeviceCheck", "${candidate.label} checkStatus failed: ${e.message}")
+        } finally {
+            try { model.close() } catch (_: Exception) {}
+        }
+    }
+
+    return when (bestStatus) {
+        FeatureStatus.AVAILABLE -> NanoStatus.AVAILABLE
+        FeatureStatus.DOWNLOADABLE -> NanoStatus.DOWNLOADABLE
+        FeatureStatus.DOWNLOADING -> NanoStatus.DOWNLOADING
+        else -> NanoStatus.UNAVAILABLE
     }
 }
 
 data class LocalModel(val name: String, val fileGb: Double, val measured: String)
 
 val catalogue = listOf(
-    LocalModel("FunctionGemma 270M", 0.29, "not published"),
-    LocalModel("Gemma 3 1B", 1.0, "33 tokens/s, Galaxy S24 Ultra CPU"),
-    LocalModel("Gemma 4 E2B", 2.58, "47 tokens/s, Galaxy S26 Ultra CPU"),
-    LocalModel("Gemma 4 E4B", 3.65, "18 tokens/s, Galaxy S26 Ultra CPU"),
+    LocalModel("Google Gemini Nano (FunctionGemma 270M)", 0.29, "not published"),
+    LocalModel("Google Gemini Nano 4 Fast (Gemma 3 1B)", 1.0, "33 tokens/s, Galaxy S24 Ultra CPU"),
+    LocalModel("Google Gemini Nano 4 Full (Gemma 4 E2B)", 2.58, "47 tokens/s, Galaxy S26 Ultra CPU"),
+    LocalModel("Google Gemini Nano 4 Full (Gemma 4 E4B)", 3.65, "18 tokens/s, Galaxy S26 Ultra CPU"),
 )
 
 enum class Fit { FITS, TIGHT, NO_ROOM }
