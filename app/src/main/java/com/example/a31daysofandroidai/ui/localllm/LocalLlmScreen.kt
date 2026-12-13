@@ -59,15 +59,29 @@ fun LocalLlmScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LocalLlmScreenContent(
-        uiState = uiState,
-        onLoadClicked = viewModel::loadModel,
-        onNewChatClicked = viewModel::newChat,
-        onTextChanged = viewModel::setInputText,
-        onSendClicked = viewModel::sendMessage,
-        onStopClicked = viewModel::stopStreaming,
-        modifier = modifier,
-    )
+    when (uiState.screenMode) {
+        LocalLlmScreenMode.CHAT -> {
+            LocalLlmScreenContent(
+                uiState = uiState,
+                onLoadClicked = viewModel::loadModel,
+                onNewChatClicked = viewModel::newChat,
+                onTextChanged = viewModel::setInputText,
+                onSendClicked = viewModel::sendMessage,
+                onStopClicked = viewModel::stopStreaming,
+                onOpenBench = { viewModel.setScreenMode(LocalLlmScreenMode.BENCH) },
+                modifier = modifier,
+            )
+        }
+        LocalLlmScreenMode.BENCH -> {
+            ModelBenchScreen(
+                uiState = uiState,
+                onBack = { viewModel.setScreenMode(LocalLlmScreenMode.CHAT) },
+                onToggleSelection = viewModel::toggleModelSelection,
+                onRunBench = viewModel::runBench,
+                modifier = modifier,
+            )
+        }
+    }
 }
 
 @Composable
@@ -78,6 +92,7 @@ fun LocalLlmScreenContent(
     onTextChanged: (String) -> Unit,
     onSendClicked: () -> Unit,
     onStopClicked: () -> Unit,
+    onOpenBench: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -118,18 +133,30 @@ fun LocalLlmScreenContent(
                     )
                 }
 
-                OutlinedButton(
-                    onClick = onNewChatClicked,
-                    shape = RoundedCornerShape(12.dp),
-                    enabled = uiState.loadStatus is ModelLoadStatus.Loaded && !uiState.isStreaming,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "New chat",
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text("New chat")
+                    OutlinedButton(
+                        onClick = onOpenBench,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("Bench")
+                    }
+
+                    OutlinedButton(
+                        onClick = onNewChatClicked,
+                        shape = RoundedCornerShape(12.dp),
+                        enabled = uiState.loadStatus is ModelLoadStatus.Loaded && !uiState.isStreaming,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "New chat",
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("New chat")
+                    }
                 }
             }
 

@@ -167,9 +167,91 @@ class LocalLlmViewModel @JvmOverloads constructor(
         }
     }
 
+    fun setScreenMode(mode: LocalLlmScreenMode) {
+        if (mode == LocalLlmScreenMode.BENCH) {
+            refreshModelFiles()
+        }
+        _uiState.update { it.copy(screenMode = mode) }
+    }
+
+    fun refreshModelFiles() {
+        val files = getApplication<android.app.Application>().getExternalFilesDir(null)
+            ?.listFiles { f -> f.extension == "litertlm" }
+            ?.sortedBy { it.length() }
+            .orEmpty()
+        _uiState.update { state ->
+            state.copy(
+                modelFiles = files,
+                selectedFiles = if (state.selectedFiles.isEmpty()) files.map { it.name }.toSet() else state.selectedFiles
+            )
+        }
+    }
+
+    fun toggleModelSelection(fileName: String) {
+        _uiState.update { state ->
+            val updated = if (fileName in state.selectedFiles) {
+                state.selectedFiles - fileName
+            } else {
+                state.selectedFiles + fileName
+            }
+            state.copy(selectedFiles = updated)
+        }
+    }
+
+    private var benchJob: Job? = null
+
+    fun runBench() {
+        val state = _uiState.value
+        val filesToBench = state.modelFiles.filter { it.name in state.selectedFiles }
+        if (filesToBench.isEmpty() || state.isBenchmarking) return
+
+        benchJob?.cancel()
+        benchJob = viewModelScope.launch(ioDispatcher) {
+            _uiState.update {
+                it.copy(
+                    isBenchmarking = true,
+                    benchProgressText = "Starting benchmark...",
+                    benchResults = emptyList()
+                )
+            }
+            val results = mutableListOf<com.example.a31daysofandroidai.data.localllm.Bench>()
+            for (file in filesToBench) {
+                try {
+                    val benchResult = com.example.a31daysofandroidai.data.localllm.bench(
+                        getApplication(), file
+                    ) { progress ->
+                        _uiState.update { it.copy(benchProgressText = progress) }
+                    }
+                    results.add(benchResult)
+                } catch (e: Exception) {
+                    results.add(
+                        com.example.a31daysofandroidai.data.localllm.Bench(
+                            name = file.name,
+                            fileMb = file.length() / 1_000_000,
+                            loadMs = -1L,
+                            ramMb = 0,
+                            passed = 0,
+                            total = com.example.a31daysofandroidai.data.localllm.PROBES.size,
+                            tokensPerSecond = 0.0,
+                            backend = "Error: ${e.localizedMessage ?: "Failed"}"
+                        )
+                    )
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    isBenchmarking = false,
+                    benchProgressText = "Benchmark complete!",
+                    benchResults = results
+                )
+            }
+        }
+    }
+
     override fun onCleared() {
         streamingJob?.cancel()
         loadJob?.cancel()
+        benchJob?.cancel()
         repository.close()
     }
 

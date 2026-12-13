@@ -1,6 +1,7 @@
 package com.example.a31daysofandroidai
 
 import android.app.Application
+import com.google.ai.edge.litertlm.SamplerConfig
 import com.example.a31daysofandroidai.data.localllm.LocalLlmRepository
 import com.example.a31daysofandroidai.data.localllm.ReplyStats
 import com.example.a31daysofandroidai.ui.localllm.ModelLoadStatus
@@ -126,7 +127,7 @@ class LocalLlmViewModelTest {
 
         override fun getBackend(): String = backend
 
-        override fun newChat() {
+        override fun newChat(sampler: SamplerConfig) {
             newChatCount++
         }
 
