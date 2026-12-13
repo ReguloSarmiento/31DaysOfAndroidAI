@@ -1,13 +1,14 @@
 package com.example.a31daysofandroidai.data.localllm
 
 import android.content.Context
+import com.google.ai.edge.litertlm.SamplerConfig
 import java.io.File
 
 interface LocalLlmRepository {
     fun getModelFile(): File
     suspend fun loadModel(): Result<Long>
     fun getBackend(): String
-    fun newChat()
+    fun newChat(sampler: SamplerConfig = CHAT_SAMPLER)
     suspend fun sendMeasured(text: String, onPiece: (String) -> Unit): ReplyStats
     fun close()
 }
@@ -27,8 +28,8 @@ class DefaultLocalLlmRepository(
 
     override fun getBackend(): String = localLlm.backend
 
-    override fun newChat() {
-        localLlm.newChat()
+    override fun newChat(sampler: SamplerConfig) {
+        localLlm.newChat(sampler)
     }
 
     override suspend fun sendMeasured(text: String, onPiece: (String) -> Unit): ReplyStats {

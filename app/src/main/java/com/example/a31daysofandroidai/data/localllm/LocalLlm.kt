@@ -45,14 +45,14 @@ class LocalLlm(private val context: Context) {
     }
 
     /** Forgets the chat history. The model stays loaded. */
-    fun newChat() {
+    fun newChat(sampler: SamplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.7)) {
         chat?.close()
         chat = checkNotNull(engine).createConversation(
             ConversationConfig(
                 systemInstruction = Contents.of(
                     "You are a helpful assistant for Android developers. Answer in at most five sentences."
                 ),
-                samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.7),
+                samplerConfig = sampler,
             )
         )
     }
