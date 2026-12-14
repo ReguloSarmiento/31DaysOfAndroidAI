@@ -18,8 +18,13 @@ class DefaultLocalLlmRepository(
     private val localLlm: LocalLlm = LocalLlm(context.applicationContext),
 ) : LocalLlmRepository {
 
-    override fun getModelFile(): File =
-        File(context.getExternalFilesDir(null), "gemma.litertlm")
+    override fun getModelFile(): File {
+        val noBackup = modelFile(context)
+        if (noBackup.exists()) return noBackup
+        val external = File(context.getExternalFilesDir(null), "gemma.litertlm")
+        if (external.exists()) return external
+        return noBackup
+    }
 
     override suspend fun loadModel(): Result<Long> = runCatching {
         val modelFile = getModelFile()

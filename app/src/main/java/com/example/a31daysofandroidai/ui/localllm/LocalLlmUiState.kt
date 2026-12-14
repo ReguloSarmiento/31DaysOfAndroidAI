@@ -39,4 +39,5 @@ data class LocalLlmUiState(
     val isBenchmarking: Boolean = false,
     val benchProgressText: String = "",
     val benchResults: List<Bench> = emptyList(),
+    val modelState: ModelState = ModelState.NotDownloaded,
 )
