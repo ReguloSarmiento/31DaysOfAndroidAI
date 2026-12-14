@@ -8,6 +8,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.a31daysofandroidai.data.localllm.DefaultLocalLlmRepository
 import com.example.a31daysofandroidai.data.localllm.LocalLlmRepository
+import com.example.a31daysofandroidai.data.localllm.cancelModelDownload
+import com.example.a31daysofandroidai.data.localllm.modelState
+import com.example.a31daysofandroidai.data.localllm.startModelDownload
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,7 +35,25 @@ class LocalLlmViewModel @JvmOverloads constructor(
     private var loadJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            runCatching {
+                modelState(getApplication()).collect { state ->
+                    _uiState.update { it.copy(modelState = state) }
+                    if (state is ModelState.Ready && _uiState.value.loadStatus !is ModelLoadStatus.Loaded) {
+                        loadModel()
+                    }
+                }
+            }
+        }
         loadModel()
+    }
+
+    fun startDownload(wifiOnly: Boolean, replace: Boolean = false) {
+        startModelDownload(getApplication(), wifiOnly, replace)
+    }
+
+    fun cancelDownload() {
+        cancelModelDownload(getApplication())
     }
 
     fun loadModel() {

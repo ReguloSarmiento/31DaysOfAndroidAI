@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.mlkit.genai.prompt)
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.litertlm.android)
+    implementation(libs.androidx.work.runtime.ktx)
 
 
 

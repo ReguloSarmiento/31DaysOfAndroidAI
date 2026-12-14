@@ -59,27 +59,38 @@ fun LocalLlmScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    when (uiState.screenMode) {
-        LocalLlmScreenMode.CHAT -> {
-            LocalLlmScreenContent(
-                uiState = uiState,
-                onLoadClicked = viewModel::loadModel,
-                onNewChatClicked = viewModel::newChat,
-                onTextChanged = viewModel::setInputText,
-                onSendClicked = viewModel::sendMessage,
-                onStopClicked = viewModel::stopStreaming,
-                onOpenBench = { viewModel.setScreenMode(LocalLlmScreenMode.BENCH) },
-                modifier = modifier,
-            )
-        }
-        LocalLlmScreenMode.BENCH -> {
-            ModelBenchScreen(
-                uiState = uiState,
-                onBack = { viewModel.setScreenMode(LocalLlmScreenMode.CHAT) },
-                onToggleSelection = viewModel::toggleModelSelection,
-                onRunBench = viewModel::runBench,
-                modifier = modifier,
-            )
+    if (uiState.modelState !is ModelState.Ready) {
+        ModelDownloadScreen(
+            modelState = uiState.modelState,
+            onDownloadClicked = { wifiOnly -> viewModel.startDownload(wifiOnly, replace = false) },
+            onCancelClicked = viewModel::cancelDownload,
+            onRetryClicked = { viewModel.startDownload(wifiOnly = true, replace = true) },
+            onReadyClicked = viewModel::loadModel,
+            modifier = modifier,
+        )
+    } else {
+        when (uiState.screenMode) {
+            LocalLlmScreenMode.CHAT -> {
+                LocalLlmScreenContent(
+                    uiState = uiState,
+                    onLoadClicked = viewModel::loadModel,
+                    onNewChatClicked = viewModel::newChat,
+                    onTextChanged = viewModel::setInputText,
+                    onSendClicked = viewModel::sendMessage,
+                    onStopClicked = viewModel::stopStreaming,
+                    onOpenBench = { viewModel.setScreenMode(LocalLlmScreenMode.BENCH) },
+                    modifier = modifier,
+                )
+            }
+            LocalLlmScreenMode.BENCH -> {
+                ModelBenchScreen(
+                    uiState = uiState,
+                    onBack = { viewModel.setScreenMode(LocalLlmScreenMode.CHAT) },
+                    onToggleSelection = viewModel::toggleModelSelection,
+                    onRunBench = viewModel::runBench,
+                    modifier = modifier,
+                )
+            }
         }
     }
 }
