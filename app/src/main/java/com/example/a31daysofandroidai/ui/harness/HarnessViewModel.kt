@@ -28,26 +28,28 @@ class HarnessViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun refreshFiles() {
-        val context = getApplication<Application>()
-        val extFiles = context.getExternalFilesDir(null)
-            ?.listFiles { f -> f.extension == "litertlm" }
-            .orEmpty()
-        val noBackupFiles = context.noBackupFilesDir
-            ?.listFiles { f -> f.extension == "litertlm" }
-            .orEmpty()
-        val allFiles = (extFiles.toList() + noBackupFiles.toList()).distinctBy { it.absolutePath }.sortedBy { it.length() }
+        viewModelScope.launch(Dispatchers.IO) {
+            val context = getApplication<Application>()
+            val extFiles = context.getExternalFilesDir(null)
+                ?.listFiles { f -> f.extension == "litertlm" }
+                .orEmpty()
+            val noBackupFiles = context.noBackupFilesDir
+                ?.listFiles { f -> f.extension == "litertlm" }
+                .orEmpty()
+            val allFiles = (extFiles.toList() + noBackupFiles.toList()).distinctBy { it.absolutePath }.sortedBy { it.length() }
 
-        val cloudName = CloudEngine().name
-        val deviceNames = allFiles.map { DeviceEngine(context, it).name }
-        val available = listOf(cloudName) + deviceNames
-        val defaultSelected = setOf(cloudName) + deviceNames.take(1)
+            val cloudName = CloudEngine().name
+            val deviceNames = allFiles.map { DeviceEngine(context, it).name }
+            val available = listOf(cloudName) + deviceNames
+            val defaultSelected = setOf(cloudName) + deviceNames.take(1)
 
-        _uiState.update {
-            it.copy(
-                deviceFiles = allFiles,
-                availableEngines = available,
-                selectedEngineNames = if (it.selectedEngineNames.isEmpty()) defaultSelected else it.selectedEngineNames
-            )
+            _uiState.update {
+                it.copy(
+                    deviceFiles = allFiles,
+                    availableEngines = available,
+                    selectedEngineNames = if (it.selectedEngineNames.isEmpty()) defaultSelected else it.selectedEngineNames
+                )
+            }
         }
     }
 
