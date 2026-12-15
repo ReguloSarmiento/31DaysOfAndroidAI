@@ -27,6 +27,7 @@ import com.example.a31daysofandroidai.ui.harness.HarnessScreen
 import com.example.a31daysofandroidai.ui.interview.InterviewScreen
 import com.example.a31daysofandroidai.ui.localllm.LocalLlmScreen
 import com.example.a31daysofandroidai.ui.roast.RoastScreen
+import com.example.a31daysofandroidai.ui.router.RouterScreen
 import com.example.a31daysofandroidai.ui.sampling.SamplingPlaygroundScreen
 import com.example.a31daysofandroidai.ui.summarizer.OfflineSummarizerScreen
 import com.example.a31daysofandroidai.ui.theme.A31DaysOfAndroidAITheme
@@ -75,7 +76,8 @@ private fun AppRoot() {
                 3 -> InterviewScreen()
                 4 -> LocalLlmScreen()
                 5 -> HarnessScreen()
-                6 -> DeviceCheckScreen()
+                6 -> RouterScreen()
+                7 -> DeviceCheckScreen()
                 else -> OfflineSummarizerScreen()
             }
         }
@@ -89,8 +91,9 @@ enum class Tabs(val title: String) {
     INTERVIEW(title = "AI Interviewer"),
     LITERT_LLM(title = "LiteRT-LM Chat"),
     HARNESS(title = "Inference Harness"),
+    HYBRID_ROUTER(title = "Hybrid Router"),
     DEVICE_CHECK(title = "Can my phone run AI?"),
     SUMMARIZER(title = "Offline Summariser"),
 }
 
-val tabs = listOf(Tabs.GEMINI_CHAT, Tabs.PLAYGROUND, Tabs.ROAST_CODE, Tabs.INTERVIEW, Tabs.LITERT_LLM, Tabs.HARNESS, Tabs.DEVICE_CHECK, Tabs.SUMMARIZER)
+val tabs = listOf(Tabs.GEMINI_CHAT, Tabs.PLAYGROUND, Tabs.ROAST_CODE, Tabs.INTERVIEW, Tabs.LITERT_LLM, Tabs.HARNESS, Tabs.HYBRID_ROUTER, Tabs.DEVICE_CHECK, Tabs.SUMMARIZER)

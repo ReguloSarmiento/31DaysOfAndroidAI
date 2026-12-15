@@ -19,7 +19,11 @@ val DEFAULT_MODEL_SPEC = ModelSpec(
 
 fun modelFile(context: Context): File {
     return try {
-        File(context.noBackupFilesDir, DEFAULT_MODEL_SPEC.fileName)
+        val noBackup = File(context.noBackupFilesDir, DEFAULT_MODEL_SPEC.fileName)
+        if (noBackup.exists()) return noBackup
+        val external = File(context.getExternalFilesDir(null), DEFAULT_MODEL_SPEC.fileName)
+        if (external.exists()) return external
+        noBackup
     } catch (_: Exception) {
         try {
             File(context.filesDir, DEFAULT_MODEL_SPEC.fileName)
