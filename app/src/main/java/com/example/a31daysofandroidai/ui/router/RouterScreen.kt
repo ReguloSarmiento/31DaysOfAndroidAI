@@ -46,7 +46,7 @@ import com.example.a31daysofandroidai.data.router.Kind
 @Composable
 fun RouterScreen(
     modifier: Modifier = Modifier,
-    viewModel: RouterViewModel = viewModel(),
+    viewModel: RouterViewModel = viewModel(factory = RouterViewModel.factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

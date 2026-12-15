@@ -2,18 +2,25 @@ package com.example.a31daysofandroidai.ui.router
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.a31daysofandroidai.data.harness.CloudEngine
 import com.example.a31daysofandroidai.data.harness.DeviceEngine
+import com.example.a31daysofandroidai.data.harness.InferenceEngine
 import com.example.a31daysofandroidai.data.localllm.DefaultLocalLlmRepository
+import com.example.a31daysofandroidai.data.localllm.LocalLlmRepository
 import com.example.a31daysofandroidai.data.router.AiRequest
 import com.example.a31daysofandroidai.data.router.CloudPolicy
+import com.example.a31daysofandroidai.data.router.Decision
 import com.example.a31daysofandroidai.data.router.Event
 import com.example.a31daysofandroidai.data.router.Kind
 import com.example.a31daysofandroidai.data.router.RouterPreferences
 import com.example.a31daysofandroidai.data.router.RoutingRules
 import com.example.a31daysofandroidai.data.router.answer
 import com.example.a31daysofandroidai.data.router.readConditions
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,9 +29,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class RouterViewModel(application: Application) : AndroidViewModel(application) {
+class RouterViewModel @JvmOverloads constructor(
+    application: Application,
+    private val localLlmRepository: LocalLlmRepository = DefaultLocalLlmRepository(application),
+    private val cloudEngine: InferenceEngine = CloudEngine(),
+    private val routerPreferences: RouterPreferences = RouterPreferences(application),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : AndroidViewModel(application) {
 
-    private val prefs = RouterPreferences(application)
     private val rules = RoutingRules()
 
     private val _uiState = MutableStateFlow(RouterUiState())
@@ -34,7 +46,7 @@ class RouterViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         viewModelScope.launch {
-            prefs.cloudPolicyFlow.collect { policy ->
+            routerPreferences.cloudPolicyFlow.collect { policy ->
                 _uiState.update { it.copy(policy = policy) }
             }
         }
@@ -54,7 +66,7 @@ class RouterViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun setPolicy(policy: CloudPolicy) {
         viewModelScope.launch {
-            prefs.setCloudPolicy(policy)
+            routerPreferences.setCloudPolicy(policy)
         }
     }
 
@@ -92,17 +104,15 @@ class RouterViewModel(application: Application) : AndroidViewModel(application) 
         if (prompt.isEmpty() || state.isLoading) return
 
         val context = getApplication<Application>()
-        val repository = DefaultLocalLlmRepository(context)
-        val modelFile = repository.getModelFile()
+        val modelFile = localLlmRepository.getModelFile()
         val deviceReady = modelFile.exists()
         val conditions = readConditions(context, deviceReady, state.policy)
         val request = AiRequest(kind = state.taskKind, prompt = prompt, private = state.isPrivate)
 
-        val deviceEngine = DeviceEngine(context, modelFile)
-        val cloudEngine = CloudEngine()
+        val deviceEngine: InferenceEngine = DeviceEngine(context, modelFile)
 
         answerJob?.cancel()
-        answerJob = viewModelScope.launch(Dispatchers.Default) {
+        answerJob = viewModelScope.launch(ioDispatcher) {
             _uiState.update {
                 it.copy(
                     isLoading = true,
@@ -148,6 +158,20 @@ class RouterViewModel(application: Application) : AndroidViewModel(application) 
                         blockedReason = e.localizedMessage ?: "Unknown error",
                     )
                 }
+            }
+        }
+    }
+
+    companion object {
+        val factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
+                RouterViewModel(
+                    application = app,
+                    localLlmRepository = DefaultLocalLlmRepository(app),
+                    cloudEngine = CloudEngine(),
+                    routerPreferences = RouterPreferences(app),
+                )
             }
         }
     }
