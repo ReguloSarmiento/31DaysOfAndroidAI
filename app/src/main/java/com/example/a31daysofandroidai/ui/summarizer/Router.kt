@@ -1,9 +1,13 @@
 package com.example.a31daysofandroidai.ui.summarizer
 
+import com.example.a31daysofandroidai.data.ai.NO_INTERNET_MESSAGE
+import com.example.a31daysofandroidai.data.ai.defaultRequestOptions
+import com.example.a31daysofandroidai.data.ai.retryStreamBeforeFirstText
 import com.google.mlkit.genai.common.GenAiException
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -33,13 +37,18 @@ fun chooseRoute(text: String, nanoReady: Boolean, cloudAllowed: Boolean): Route 
 }
 
 private val cloudModel = Firebase.ai(backend = GenerativeBackend.googleAI())
-    .generativeModel("gemini-3.5-flash-lite")
+    .generativeModel(
+        modelName = "gemini-3.5-flash-lite",
+        requestOptions = defaultRequestOptions(),
+    )
 
 fun summarizeInCloud(text: String): Flow<String> =
-    cloudModel.generateContentStream(
-        "Summarise this in up to three short bullets. Start each bullet with \"* \". " +
-            "Use only facts from the text.\n\n" + text
-    ).map { it.text.orEmpty() }
+    retryStreamBeforeFirstText {
+        cloudModel.generateContentStream(
+            "Summarise this in up to three short bullets. Start each bullet with \"* \". " +
+                "Use only facts from the text.\n\n" + text
+        ).map { it.text.orEmpty() }
+    }
 
 fun fallbackReason(e: GenAiException): String? = when {
     e.message?.contains("busy", ignoreCase = true) == true -> "Gemini Nano was busy"
@@ -48,13 +57,19 @@ fun fallbackReason(e: GenAiException): String? = when {
     else -> "On-device error ${e.message}"
 }
 
-fun summarizeWithFallback(text: String, nano: NanoSummarizer, cloudAllowed: Boolean) = flow {
+fun summarizeWithFallback(
+    text: String,
+    nano: NanoSummarizer,
+    cloudAllowed: Boolean,
+    isOnline: () -> Boolean = { true },
+) = flow {
     emit(Event.Source("On this phone · Gemini Nano"))
     try {
         nano.summarize(text).collect { emit(Event.Piece(it)) }
     } catch (e: GenAiException) {
         val why = fallbackReason(e)
         if (why == null || !cloudAllowed) throw e
+        if (!isOnline()) throw IOException(NO_INTERNET_MESSAGE)
         emit(Event.Reset)
         emit(Event.Source("Cloud · $why"))
         summarizeInCloud(text).collect { emit(Event.Piece(it)) }

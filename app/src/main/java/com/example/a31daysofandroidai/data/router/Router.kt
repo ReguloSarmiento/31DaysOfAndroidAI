@@ -5,6 +5,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.PowerManager
 import android.os.SystemClock
+import com.example.a31daysofandroidai.data.ai.canManuallyRetry
+import com.example.a31daysofandroidai.data.ai.toAiError
 import com.example.a31daysofandroidai.data.harness.InferenceEngine
 import com.example.a31daysofandroidai.data.harness.Where
 import kotlin.coroutines.cancellation.CancellationException
@@ -104,7 +106,10 @@ sealed interface Event {
     data class Source(val label: String) : Event
     data class Piece(val text: String) : Event
     data object Reset : Event
-    data class Blocked(val why: String) : Event
+    data class Blocked(
+        val why: String,
+        val canRetry: Boolean = false,
+    ) : Event
 }
 
 /**
@@ -209,7 +214,7 @@ fun answer(
         throw e
     } catch (e: Exception) {
         if (backup == null) {
-            emit(Event.Blocked("Engine failed: ${e.localizedMessage ?: "Unknown error"}"))
+            emit(Event.Blocked(why = e.toAiError().message, canRetry = e.canManuallyRetry()))
             return@flow
         }
         fellBack = true
@@ -220,8 +225,10 @@ fun answer(
             backup.generate(req.prompt).collect { piece ->
                 emit(Event.Piece(piece))
             }
+        } catch (backupE: CancellationException) {
+            throw backupE
         } catch (backupE: Exception) {
-            emit(Event.Blocked("Both engines failed: ${backupE.localizedMessage ?: "Unknown error"}"))
+            emit(Event.Blocked(why = backupE.toAiError().message, canRetry = backupE.canManuallyRetry()))
             return@flow
         }
     } finally {

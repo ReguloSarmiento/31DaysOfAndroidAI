@@ -118,6 +118,8 @@ fun InterviewSessionScreen(
         if (uiState.errorMessage != null) {
             InterviewErrorBanner(
                 message = uiState.errorMessage,
+                canRetry = uiState.errorCanRetry && uiState.lastFailedAnswer != null && !uiState.isGenerating,
+                onRetry = { onEvent(InterviewUiEvent.RetryLastRequest) },
                 onDismiss = { onEvent(InterviewUiEvent.DismissError) },
             )
         }

@@ -1,5 +1,7 @@
 package com.example.a31daysofandroidai.data.roast
 
+import com.example.a31daysofandroidai.data.ai.defaultRequestOptions
+import com.example.a31daysofandroidai.data.ai.retryStreamBeforeFirstText
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -19,8 +21,10 @@ class DefaultRoastRepository : RoastRepository {
         style: Style
     ): Flow<String> {
         val model = modelFor(style)
-        return model.generateContentStream(code)
-            .mapNotNull { chunk -> chunk.text?.takeIf { it.isNotEmpty() } }
+        return retryStreamBeforeFirstText {
+            model.generateContentStream(code)
+                .mapNotNull { chunk -> chunk.text?.takeIf { it.isNotEmpty() } }
+        }
     }
 
     private fun modelFor(style: Style): GenerativeModel {
@@ -37,6 +41,7 @@ class DefaultRoastRepository : RoastRepository {
             .generativeModel(
                 modelName = GEMINI_MODEL,
                 systemInstruction = instruction?.let { content { text(it) } },
+                requestOptions = defaultRequestOptions(),
             )
 
     companion object {

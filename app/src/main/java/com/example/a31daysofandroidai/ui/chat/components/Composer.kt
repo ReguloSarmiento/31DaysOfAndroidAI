@@ -56,6 +56,7 @@ fun PromptComposer(
             )
             SendButton(
                 isStreaming = isStreaming,
+                enabled = isStreaming || text.isNotBlank(),
                 onSend = onSend,
                 onStop = onStop,
                 modifier = modifier.padding(4.dp)
@@ -68,6 +69,7 @@ fun PromptComposer(
 @Composable
 fun SendButton(
     isStreaming: Boolean,
+    enabled: Boolean = true,
     onSend: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier
@@ -83,7 +85,8 @@ fun SendButton(
                 keyboardController?.hide()
             }
         },
-        modifier.size(48.dp)
+        enabled = enabled,
+        modifier = modifier.size(48.dp)
     ) {
         Crossfade(targetState = isStreaming) { isStreaming ->
             if (isStreaming) {

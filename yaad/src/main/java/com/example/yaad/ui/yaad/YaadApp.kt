@@ -106,7 +106,9 @@ fun YaadApp(
 
         is YaadUiState.Error -> ErrorPhotoScreen(
             reason = state.reason,
-            onRetry = { showSnapChooser = true },
+            canRetry = state.canRetry,
+            onRetry = { viewModel.onEvent(YaadUiEvent.RetryReadPhoto) },
+            onRetake = { showSnapChooser = true },
             onBack = { viewModel.onEvent(YaadUiEvent.DismissTransientState) },
             modifier = modifier,
         )
@@ -242,7 +244,9 @@ private fun UnreadablePhotoScreen(
 @Composable
 private fun ErrorPhotoScreen(
     reason: String,
+    canRetry: Boolean,
     onRetry: () -> Unit,
+    onRetake: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -271,8 +275,14 @@ private fun ErrorPhotoScreen(
                 OutlinedButton(onClick = onBack) {
                     Text(stringResource(R.string.back_button))
                 }
-                Button(onClick = onRetry) {
-                    Text(stringResource(R.string.retake_button))
+                if (canRetry) {
+                    Button(onClick = onRetry) {
+                        Text(stringResource(R.string.retry_button))
+                    }
+                } else {
+                    Button(onClick = onRetake) {
+                        Text(stringResource(R.string.retake_button))
+                    }
                 }
             }
         }

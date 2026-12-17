@@ -1,6 +1,7 @@
 package com.example.yaad
 
 import android.net.Uri
+import com.example.yaad.data.ai.NO_INTERNET_MESSAGE
 import com.example.yaad.data.ai.NoteKind
 import com.example.yaad.data.ai.PhotoNoteReader
 import com.example.yaad.data.ai.PhotoResult
@@ -10,6 +11,7 @@ import com.example.yaad.data.note.NoteRepository
 import com.example.yaad.ui.yaad.YaadUiEvent
 import com.example.yaad.ui.yaad.YaadUiState
 import com.example.yaad.ui.yaad.YaadViewModel
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -197,14 +199,71 @@ class YaadViewModelTest {
         advanceUntilIdle()
         assertEquals(YaadUiState.Unreadable, viewModel.uiState.value)
 
-        nextAction = { error("Network unavailable") }
+        nextAction = { throw IOException("Network unavailable") }
         viewModel.onEvent(YaadUiEvent.PhotoSelected("content://media/photo/5"))
         advanceUntilIdle()
-        assertEquals(YaadUiState.Error("Network unavailable"), viewModel.uiState.value)
+        assertEquals(
+            YaadUiState.Error(NO_INTERNET_MESSAGE, canRetry = true),
+            viewModel.uiState.value,
+        )
+
+        nextAction = { error("Unexpected failure") }
+        viewModel.onEvent(YaadUiEvent.PhotoSelected("content://media/photo/6"))
+        advanceUntilIdle()
+        assertEquals(
+            YaadUiState.Error("Something went wrong. Tap Retry.", canRetry = true),
+            viewModel.uiState.value,
+        )
 
         viewModel.onEvent(YaadUiEvent.DismissTransientState)
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value is YaadUiState.Idle)
+    }
+
+    @Test
+    fun offlinePreCheck_showsNoInternetWithoutCallingReader_andRetrySucceedsOnceOnline() = runTest {
+        val repo = FakeNoteRepository()
+        var online = false
+        var readerCalls = 0
+        val viewModel = YaadViewModel(
+            noteRepository = repo,
+            photoNoteReader = FakePhotoNoteReader {
+                readerCalls++
+                PhotoResult.Read(
+                    note = Note(
+                        kind = "other",
+                        title = "Recovered",
+                        text = "Body",
+                        date = null,
+                        amount = null,
+                        todos = "",
+                        photoPath = "/files/recovered.jpg",
+                    ),
+                    unsure = emptyList(),
+                )
+            },
+            deletePhotoFile = {},
+            ioDispatcher = testDispatcher,
+            isOnline = { online },
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        viewModel.onEvent(YaadUiEvent.PhotoSelected("content://media/photo/offline"))
+        advanceUntilIdle()
+        assertEquals(0, readerCalls)
+        assertEquals(
+            YaadUiState.Error(NO_INTERNET_MESSAGE, canRetry = true),
+            viewModel.uiState.value,
+        )
+
+        online = true
+        viewModel.onEvent(YaadUiEvent.RetryReadPhoto)
+        advanceUntilIdle()
+        assertEquals(1, readerCalls)
+        val review = viewModel.uiState.value as YaadUiState.Review
+        assertEquals("Recovered", review.title)
     }
 
     @Test

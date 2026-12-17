@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,6 +59,7 @@ fun ChatScreen(
                     promptText.value = "" // Clear text on send
                 }
 
+                is ChatScreenEvent.RetryMessage,
                 is ChatScreenEvent.CancelGeneration -> {
                     chatViewModel.onEvent(event)
                 }
@@ -94,6 +96,10 @@ fun ChatScreenContent(
     ) { innerPadding ->
         ChatBodyContent(
             uiState = uiState,
+            isStreaming = isStreaming,
+            onRetry = { messageId, prompt ->
+                onEvent(ChatScreenEvent.RetryMessage(messageId, prompt))
+            },
             modifier = Modifier.padding(innerPadding)
         )
     }
@@ -102,6 +108,8 @@ fun ChatScreenContent(
 @Composable
 fun ChatBodyContent(
     uiState: ChatUiState,
+    isStreaming: Boolean = false,
+    onRetry: (messageId: String, prompt: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -112,7 +120,11 @@ fun ChatBodyContent(
         ) {
             when (uiState) {
                 is ChatUiState.Idle -> ChatIdleContent()
-                is ChatUiState.Chat -> ChatScreen(uiState)
+                is ChatUiState.Chat -> ChatScreen(
+                    uiState = uiState,
+                    isStreaming = isStreaming,
+                    onRetry = onRetry,
+                )
             }
         }
     }
@@ -136,6 +148,8 @@ fun ChatIdleContent(modifier: Modifier = Modifier) {
 @Composable
 fun ChatScreen(
     uiState: ChatUiState.Chat,
+    isStreaming: Boolean = false,
+    onRetry: (messageId: String, prompt: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -157,14 +171,22 @@ fun ChatScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(uiState.messages, key = { it.messageId }) { message ->
-            ChatMessageItem(message = message)
+            ChatMessageItem(
+                message = message,
+                isStreaming = isStreaming,
+                onRetry = onRetry,
+            )
         }
     }
 }
 
 
 @Composable
-fun ChatMessageItem(message: Message) {
+fun ChatMessageItem(
+    message: Message,
+    isStreaming: Boolean = false,
+    onRetry: (messageId: String, prompt: String) -> Unit = { _, _ -> },
+) {
     when (message) {
         is Message.User -> {
             Column(
@@ -191,13 +213,18 @@ fun ChatMessageItem(message: Message) {
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             }
+            val containerColor = if (message.isError) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            }
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.Start
             ) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = containerColor,
                     modifier = Modifier.fillMaxWidth(0.85f)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -222,6 +249,16 @@ fun ChatMessageItem(message: Message) {
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = textColor,
                             )
+                        }
+
+                        if (message.isError && message.canRetry && !message.retryPrompt.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.size(8.dp))
+                            OutlinedButton(
+                                onClick = { onRetry(message.messageId, message.retryPrompt) },
+                                enabled = !isStreaming,
+                            ) {
+                                Text(text = stringResource(R.string.action_retry))
+                            }
                         }
 
                         if (message.totalTokens != null && message.ttft != null && message.totalTime != null) {

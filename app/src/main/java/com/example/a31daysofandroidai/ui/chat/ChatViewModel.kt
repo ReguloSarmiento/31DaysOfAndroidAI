@@ -5,6 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.a31daysofandroidai.data.ai.NO_INTERNET_MESSAGE
+import com.example.a31daysofandroidai.data.ai.canManuallyRetry
+import com.example.a31daysofandroidai.data.ai.isOnline
+import com.example.a31daysofandroidai.data.ai.toAiError
 import com.example.a31daysofandroidai.data.chat.DefaultChatRepository
 import com.example.a31daysofandroidai.data.chat.ChatRepository
 import kotlinx.coroutines.CancellationException
@@ -21,7 +25,8 @@ import kotlin.time.Duration
 import kotlin.time.TimeSource
 
 class ChatViewModel(
-    val repository: ChatRepository
+    val repository: ChatRepository,
+    private val isOnline: () -> Boolean = { true },
 ) : ViewModel() {
 
     private val _messages = MutableStateFlow<List<Message>>(emptyList())
@@ -47,6 +52,7 @@ class ChatViewModel(
     fun onEvent(event: ChatScreenEvent) {
         when (event) {
             is ChatScreenEvent.SendMessage -> handleSendMessage(event.text)
+            is ChatScreenEvent.RetryMessage -> handleRetryMessage(event.messageId, event.prompt)
             is ChatScreenEvent.CancelGeneration -> handleCancelGeneration()
         }
     }
@@ -60,6 +66,19 @@ class ChatViewModel(
             prompt = prompt
         )
 
+        if (!isOnline()) {
+            val offlineError = Message.Gemini(
+                messageId = UUID.randomUUID().toString(),
+                reply = NO_INTERNET_MESSAGE,
+                isStreaming = false,
+                isError = true,
+                canRetry = true,
+                retryPrompt = prompt,
+            )
+            _messages.update { it + messageUser + offlineError }
+            return
+        }
+
         val messageGemini = Message.Gemini(
             messageId = UUID.randomUUID().toString(),
             reply = null,
@@ -67,7 +86,36 @@ class ChatViewModel(
         )
 
         _messages.update { it + messageUser + messageGemini }
+        streamIntoMessage(messageGemini.messageId, prompt)
+    }
 
+    private fun handleRetryMessage(messageId: String, prompt: String) {
+        if (prompt.trim().isEmpty() || _isStreaming.value) return
+
+        if (!isOnline()) {
+            updateGeminiMessage(
+                messageId = messageId,
+                reply = NO_INTERNET_MESSAGE,
+                isStreaming = false,
+                isError = true,
+                canRetry = true,
+                retryPrompt = prompt,
+            )
+            return
+        }
+
+        updateGeminiMessage(
+            messageId = messageId,
+            reply = "",
+            isStreaming = true,
+            isError = false,
+            canRetry = false,
+            retryPrompt = null,
+        )
+        streamIntoMessage(messageId, prompt)
+    }
+
+    private fun streamIntoMessage(messageId: String, prompt: String) {
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
             _isStreaming.value = true
@@ -85,7 +133,7 @@ class ChatViewModel(
                     val totalTime = start.elapsedNow()
 
                     updateGeminiMessage(
-                        messageId = messageGemini.messageId,
+                        messageId = messageId,
                         reply = accumulatedReply,
                         tokens = tokens,
                         ttft = ttft,
@@ -93,14 +141,30 @@ class ChatViewModel(
                         isStreaming = true,
                     )
                 }
+                updateGeminiMessage(
+                    messageId = messageId,
+                    reply = accumulatedReply,
+                    tokens = tokens,
+                    ttft = ttft,
+                    totalTime = start.elapsedNow(),
+                    isStreaming = false,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                val aiError = e.toAiError()
+                val errorReply = if (accumulatedReply.isBlank()) {
+                    aiError.message
+                } else {
+                    "$accumulatedReply\n\n${aiError.message}"
+                }
                 updateGeminiMessage(
-                    messageId = messageGemini.messageId,
-                    reply = "Error: ${e.message ?: "Something went wrong"}",
+                    messageId = messageId,
+                    reply = errorReply,
                     isStreaming = false,
-                    isError = true
+                    isError = true,
+                    canRetry = e.canManuallyRetry(),
+                    retryPrompt = prompt,
                 )
             } finally {
                 _isStreaming.value = false
@@ -125,7 +189,9 @@ class ChatViewModel(
         ttft: Duration? = null,
         totalTime: Duration? = null,
         isStreaming: Boolean = false,
-        isError: Boolean = false
+        isError: Boolean = false,
+        canRetry: Boolean = false,
+        retryPrompt: String? = null,
     ) {
         _messages.update { list ->
             list.map { msg ->
@@ -137,7 +203,9 @@ class ChatViewModel(
                         ttft = ttft,
                         totalTime = totalTime,
                         isStreaming = isStreaming,
-                        isError = isError
+                        isError = isError,
+                        canRetry = canRetry,
+                        retryPrompt = retryPrompt,
                     )
                 } else {
                     msg
@@ -156,8 +224,10 @@ class ChatViewModel(
     companion object {
         val factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
                 ChatViewModel(
-                    repository = DefaultChatRepository()
+                    repository = DefaultChatRepository(),
+                    isOnline = { app?.isOnline() ?: true },
                 )
             }
         }

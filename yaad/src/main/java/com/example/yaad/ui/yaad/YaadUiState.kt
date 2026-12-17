@@ -29,5 +29,8 @@ sealed interface YaadUiState {
 
     data object Unreadable : YaadUiState
 
-    data class Error(val reason: String) : YaadUiState
+    data class Error(
+        val reason: String,
+        val canRetry: Boolean = true,
+    ) : YaadUiState
 }

@@ -4,6 +4,10 @@ import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.a31daysofandroidai.data.ai.NO_INTERNET_MESSAGE
+import com.example.a31daysofandroidai.data.ai.canManuallyRetry
+import com.example.a31daysofandroidai.data.ai.isOnline
+import com.example.a31daysofandroidai.data.ai.toAiError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -13,7 +17,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class OfflineSummarizerViewModel(app: Application) : AndroidViewModel(app) {
+class OfflineSummarizerViewModel(
+    app: Application,
+    private val isOnline: () -> Boolean = { app.isOnline() },
+) : AndroidViewModel(app) {
+
+    constructor(app: Application) : this(app = app, isOnline = { app.isOnline() })
     private val nano = NanoSummarizer()
 
     private val _uiState = MutableStateFlow(OfflineSummarizerUiState())
@@ -61,8 +70,21 @@ class OfflineSummarizerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun summarize() {
         val state = _uiState.value
+        if (state.isRunning) return
         val nanoReady = state.nanoStatus is NanoStatus.Ready
         val route = chooseRoute(state.textInput, nanoReady, state.cloudAllowed)
+
+        if (route is Route.Cloud && !isOnline()) {
+            _uiState.update {
+                it.copy(
+                    isRunning = false,
+                    blockedReason = null,
+                    errorMessage = NO_INTERNET_MESSAGE,
+                    errorCanRetry = true,
+                )
+            }
+            return
+        }
 
         summarizationJob?.cancel()
         summarizationJob = viewModelScope.launch(Dispatchers.IO) {
@@ -73,6 +95,7 @@ class OfflineSummarizerViewModel(app: Application) : AndroidViewModel(app) {
                     summaryText = "",
                     blockedReason = null,
                     errorMessage = null,
+                    errorCanRetry = false,
                     ttftMs = null,
                     totalTimeMs = null,
                 )
@@ -103,7 +126,12 @@ class OfflineSummarizerViewModel(app: Application) : AndroidViewModel(app) {
                         _uiState.update { it.copy(isRunning = false, totalTimeMs = totalTime) }
                     }
                     is Route.OnDevice -> {
-                        summarizeWithFallback(state.textInput, nano, state.cloudAllowed).collect { event ->
+                        summarizeWithFallback(
+                            text = state.textInput,
+                            nano = nano,
+                            cloudAllowed = state.cloudAllowed,
+                            isOnline = isOnline,
+                        ).collect { event ->
                             when (event) {
                                 is Event.Source -> {
                                     _uiState.update { it.copy(sourceLabel = event.label) }
@@ -135,7 +163,8 @@ class OfflineSummarizerViewModel(app: Application) : AndroidViewModel(app) {
                 _uiState.update {
                     it.copy(
                         isRunning = false,
-                        errorMessage = e.localizedMessage ?: "Summarization failed",
+                        errorMessage = e.toAiError().message,
+                        errorCanRetry = e.canManuallyRetry(),
                     )
                 }
             }

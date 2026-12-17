@@ -77,6 +77,8 @@ fun NotebookTheme(
 fun InterviewErrorBanner(
     message: String,
     onDismiss: () -> Unit,
+    canRetry: Boolean = false,
+    onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -100,11 +102,21 @@ fun InterviewErrorBanner(
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = stringResource(R.string.interview_error_dismiss),
-                    color = MaterialTheme.colorScheme.error,
-                )
+            Row {
+                if (canRetry && onRetry != null) {
+                    TextButton(onClick = onRetry) {
+                        Text(
+                            text = stringResource(R.string.action_retry),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = stringResource(R.string.interview_error_dismiss),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
     }

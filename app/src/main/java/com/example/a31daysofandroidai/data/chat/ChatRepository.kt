@@ -1,6 +1,9 @@
 package com.example.a31daysofandroidai.data.chat
 
 
+import com.example.a31daysofandroidai.data.ai.defaultRequestOptions
+import com.example.a31daysofandroidai.data.ai.retryStreamBeforeFirstText
+import com.example.a31daysofandroidai.data.ai.withRetry
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -17,16 +20,23 @@ interface ChatRepository {
 class DefaultChatRepository(
     val generativeModel: GenerativeModel = Firebase.ai(
         backend = GenerativeBackend.googleAI()
-    ).generativeModel(GEMINI_MODEL)
+    ).generativeModel(
+        modelName = GEMINI_MODEL,
+        requestOptions = defaultRequestOptions(),
+    )
 ) : ChatRepository {
 
     override suspend fun countTokens(prompt: String): Int {
-        return generativeModel.countTokens(prompt).totalTokens
+        return withRetry {
+            generativeModel.countTokens(prompt).totalTokens
+        }
     }
 
     override fun streamContent(prompt: String): Flow<String> {
-        return generativeModel.generateContentStream(prompt).mapNotNull { chunk ->
-            chunk.text?.takeIf(String::isNotEmpty)
+        return retryStreamBeforeFirstText {
+            generativeModel.generateContentStream(prompt).mapNotNull { chunk ->
+                chunk.text?.takeIf(String::isNotEmpty)
+            }
         }
     }
 

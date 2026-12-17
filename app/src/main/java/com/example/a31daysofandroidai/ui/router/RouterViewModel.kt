@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.a31daysofandroidai.data.ai.canManuallyRetry
+import com.example.a31daysofandroidai.data.ai.toAiError
 import com.example.a31daysofandroidai.data.harness.CloudEngine
 import com.example.a31daysofandroidai.data.harness.DeviceEngine
 import com.example.a31daysofandroidai.data.harness.InferenceEngine
@@ -19,6 +21,7 @@ import com.example.a31daysofandroidai.data.router.Kind
 import com.example.a31daysofandroidai.data.router.RouterPreferences
 import com.example.a31daysofandroidai.domain.router.AnswerPromptUseCase
 import com.example.a31daysofandroidai.domain.router.TelemetryRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -102,6 +105,7 @@ class RouterViewModel @JvmOverloads constructor(
                 sourceLabel = null,
                 replyText = "",
                 blockedReason = null,
+                canRetryError = false,
             )
         }
     }
@@ -123,6 +127,7 @@ class RouterViewModel @JvmOverloads constructor(
                     sourceLabel = null,
                     replyText = "",
                     blockedReason = null,
+                    canRetryError = false,
                 )
             }
             try {
@@ -153,16 +158,25 @@ class RouterViewModel @JvmOverloads constructor(
                             _uiState.update { it.copy(replyText = "") }
                         }
                         is Event.Blocked -> {
-                            _uiState.update { it.copy(blockedReason = event.why, isLoading = false) }
+                            _uiState.update {
+                                it.copy(
+                                    blockedReason = event.why,
+                                    canRetryError = event.canRetry,
+                                    isLoading = false,
+                                )
+                            }
                         }
                     }
                 }
                 _uiState.update { it.copy(isLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        blockedReason = e.localizedMessage ?: "Unknown error",
+                        blockedReason = e.toAiError().message,
+                        canRetryError = e.canManuallyRetry(),
                     )
                 }
             }

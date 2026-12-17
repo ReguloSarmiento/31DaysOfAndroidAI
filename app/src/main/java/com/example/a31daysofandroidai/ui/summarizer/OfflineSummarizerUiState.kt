@@ -16,6 +16,7 @@ data class OfflineSummarizerUiState(
     val summaryText: String = "",
     val blockedReason: String? = null,
     val errorMessage: String? = null,
+    val errorCanRetry: Boolean = false,
     val ttftMs: Long? = null,
     val totalTimeMs: Long? = null,
 )

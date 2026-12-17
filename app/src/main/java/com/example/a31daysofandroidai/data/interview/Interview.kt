@@ -1,5 +1,7 @@
 package com.example.a31daysofandroidai.data.interview
 
+import com.example.a31daysofandroidai.data.ai.defaultRequestOptions
+import com.example.a31daysofandroidai.data.ai.withRetry
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -48,6 +50,7 @@ fun modelFor(topic: String, level: String): GenerativeModel =
         .generativeModel(
             modelName = "gemini-3.5-flash-lite",
             systemInstruction = content { text(interviewer(topic, level)) },
+            requestOptions = defaultRequestOptions(),
         )
 
 enum class Memory { FULL, LAST_3 }
@@ -62,7 +65,9 @@ class Interview(private val model: GenerativeModel) {
 
     suspend fun ask(message: String, memory: Memory): GenerateContentResponse {
         val visible = visibleHistory(memory)
-        return model.startChat(visible).sendMessage(message)
+        return withRetry {
+            model.startChat(visible).sendMessage(message)
+        }
     }
 
     fun remember(message: String, reply: GenerateContentResponse) {

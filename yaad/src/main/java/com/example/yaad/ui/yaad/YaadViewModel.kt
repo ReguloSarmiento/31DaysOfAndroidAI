@@ -7,11 +7,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.yaad.YaadApplication
 import com.example.yaad.data.ai.DefaultPhotoNoteReader
+import com.example.yaad.data.ai.NO_INTERNET_MESSAGE
 import com.example.yaad.data.ai.NoteKind
 import com.example.yaad.data.ai.PhotoNoteReader
 import com.example.yaad.data.ai.PhotoResult
+import com.example.yaad.data.ai.canManuallyRetry
+import com.example.yaad.data.ai.isOnline
 import com.example.yaad.data.ai.isValidIsoDate
 import com.example.yaad.data.ai.parsePositiveAmount
+import com.example.yaad.data.ai.toAiError
 import com.example.yaad.data.note.Note
 import com.example.yaad.data.note.NoteRepository
 import com.example.yaad.data.photo.PhotoStorage
@@ -37,6 +41,7 @@ class YaadViewModel(
     private val photoNoteReader: PhotoNoteReader,
     private val deletePhotoFile: suspend (String?) -> Unit = { path -> PhotoStorage.deletePhoto(path) },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val isOnline: () -> Boolean = { true },
 ) : ViewModel() {
 
     private sealed interface CaptureState {
@@ -44,12 +49,13 @@ class YaadViewModel(
         data object Reading : CaptureState
         data class Review(val state: YaadUiState.Review) : CaptureState
         data object Unreadable : CaptureState
-        data class Error(val reason: String) : CaptureState
+        data class Error(val reason: String, val canRetry: Boolean) : CaptureState
     }
 
     private val captureState = MutableStateFlow<CaptureState>(CaptureState.Idle)
     private val selectedNoteId = MutableStateFlow<Long?>(null)
     private var readJob: Job? = null
+    private var lastPhotoUriString: String? = null
 
     val uiState: StateFlow<YaadUiState> = combine(
         noteRepository.all(),
@@ -64,7 +70,10 @@ class YaadViewModel(
             CaptureState.Reading -> YaadUiState.Reading
             is CaptureState.Review -> capture.state
             CaptureState.Unreadable -> YaadUiState.Unreadable
-            is CaptureState.Error -> YaadUiState.Error(capture.reason)
+            is CaptureState.Error -> YaadUiState.Error(
+                reason = capture.reason,
+                canRetry = capture.canRetry,
+            )
         }
     }.stateIn(
         scope = viewModelScope,
@@ -75,6 +84,7 @@ class YaadViewModel(
     fun onEvent(event: YaadUiEvent) {
         when (event) {
             is YaadUiEvent.PhotoSelected -> readPhoto(event.uriString)
+            YaadUiEvent.RetryReadPhoto -> lastPhotoUriString?.let(::readPhoto)
             is YaadUiEvent.UpdateKind -> updateReview { it.copy(kind = event.kind) }
             is YaadUiEvent.UpdateTitle -> updateReview { it.copy(title = event.title) }
             is YaadUiEvent.UpdateDate -> updateReview { it.copy(date = event.date) }
@@ -92,8 +102,18 @@ class YaadViewModel(
 
     private fun readPhoto(uriString: String) {
         readJob?.cancel()
+        lastPhotoUriString = uriString
         val previousPhotoPath = (captureState.value as? CaptureState.Review)?.state?.photoPath
         selectedNoteId.value = null
+
+        if (!isOnline()) {
+            captureState.value = CaptureState.Error(
+                reason = NO_INTERNET_MESSAGE,
+                canRetry = true,
+            )
+            return
+        }
+
         captureState.value = CaptureState.Reading
 
         readJob = viewModelScope.launch(ioDispatcher) {
@@ -123,10 +143,10 @@ class YaadViewModel(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 captureState.value = CaptureState.Error(
-                    reason = e.localizedMessage?.takeIf { it.isNotBlank() }
-                        ?: "Could not read photo."
+                    reason = e.toAiError().message,
+                    canRetry = e.canManuallyRetry(),
                 )
             }
         }
@@ -182,7 +202,8 @@ class YaadViewModel(
             } catch (e: Exception) {
                 captureState.value = CaptureState.Error(
                     reason = e.localizedMessage?.takeIf { it.isNotBlank() }
-                        ?: "Could not save note."
+                        ?: "Could not save note.",
+                    canRetry = false,
                 )
             }
         }
@@ -220,6 +241,7 @@ class YaadViewModel(
                 YaadViewModel(
                     noteRepository = app.noteRepository,
                     photoNoteReader = DefaultPhotoNoteReader(app),
+                    isOnline = { app.isOnline() },
                 )
             }
         }

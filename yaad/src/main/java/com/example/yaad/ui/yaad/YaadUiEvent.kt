@@ -8,6 +8,7 @@ import com.example.yaad.data.note.Note
  */
 sealed interface YaadUiEvent {
     data class PhotoSelected(val uriString: String) : YaadUiEvent
+    data object RetryReadPhoto : YaadUiEvent
     data class UpdateKind(val kind: NoteKind) : YaadUiEvent
     data class UpdateTitle(val title: String) : YaadUiEvent
     data class UpdateDate(val date: String) : YaadUiEvent

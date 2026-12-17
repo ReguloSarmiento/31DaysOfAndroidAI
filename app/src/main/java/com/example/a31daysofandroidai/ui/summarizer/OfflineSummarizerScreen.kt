@@ -182,12 +182,21 @@ fun OfflineSummarizerScreenContent(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = uiState.errorMessage,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    Column(
                         modifier = Modifier.padding(16.dp),
-                        fontSize = 14.sp,
-                    )
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = uiState.errorMessage,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            fontSize = 14.sp,
+                        )
+                        if (uiState.errorCanRetry && !uiState.isRunning) {
+                            OutlinedButton(onClick = onSummarizeClicked) {
+                                Text("Retry")
+                            }
+                        }
+                    }
                 }
             }
 

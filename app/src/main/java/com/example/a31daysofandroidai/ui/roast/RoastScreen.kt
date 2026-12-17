@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -91,6 +93,7 @@ fun RoastScreen(
                 is RoastUiEvent.CodeChanged -> code = event.code
                 is RoastUiEvent.StyleChanged -> style = event.style
                 is RoastUiEvent.SubmitRoast -> viewModel.roastCode(code, style)
+                is RoastUiEvent.Retry -> viewModel.retry()
                 is RoastUiEvent.Reset -> viewModel.reset()
             }
         },
@@ -121,16 +124,38 @@ fun RoastScreenContent(
 
         is RoastUiState.Error -> {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = uiState.message,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Button(onClick = { onEvent(RoastUiEvent.Reset) }) {
-                    Text(text = stringResource(R.string.roast_try_again))
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = uiState.message,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedButton(onClick = { onEvent(RoastUiEvent.Reset) }) {
+                                Text(text = stringResource(R.string.action_back))
+                            }
+                            if (uiState.canRetry) {
+                                Button(onClick = { onEvent(RoastUiEvent.Retry) }) {
+                                    Text(text = stringResource(R.string.action_retry))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -224,6 +249,7 @@ fun RoastScreenContent(
                 is RoastUiEvent.CodeChanged -> onCodeChanged(event.code)
                 is RoastUiEvent.StyleChanged -> onStyleChanged(event.style)
                 is RoastUiEvent.SubmitRoast -> onRoast()
+                is RoastUiEvent.Retry -> onRoast()
                 is RoastUiEvent.Reset -> onReset()
             }
         },

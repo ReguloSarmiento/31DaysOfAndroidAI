@@ -13,5 +13,6 @@
     <string name="discard_button">Discard</string>
     <string name="unreadable_message">I can\'t read this photo. Try again with more light.</string>
     <string name="retake_button">Retake</string>
+    <string name="retry_button">Retry</string>
     <string name="back_button">Back</string>
 </resources>

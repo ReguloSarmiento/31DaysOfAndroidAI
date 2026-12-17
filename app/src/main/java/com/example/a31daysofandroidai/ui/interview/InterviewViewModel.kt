@@ -5,6 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.a31daysofandroidai.data.ai.NO_INTERNET_MESSAGE
+import com.example.a31daysofandroidai.data.ai.canManuallyRetry
+import com.example.a31daysofandroidai.data.ai.isOnline
+import com.example.a31daysofandroidai.data.ai.toAiError
 import com.example.a31daysofandroidai.data.interview.DefaultInterviewRepository
 import com.example.a31daysofandroidai.data.interview.InterviewRepository
 import com.example.a31daysofandroidai.data.interview.TOTAL_INTERVIEW_QUESTIONS
@@ -18,7 +22,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class InterviewViewModel(
-    private val repository: InterviewRepository = DefaultInterviewRepository()
+    private val repository: InterviewRepository = DefaultInterviewRepository(),
+    private val isOnline: () -> Boolean = { true },
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(InterviewUiState())
@@ -42,7 +47,10 @@ class InterviewViewModel(
 
             is InterviewUiEvent.StartInterview -> start()
             is InterviewUiEvent.SubmitAnswer -> submit(event.answer)
-            is InterviewUiEvent.DismissError -> _uiState.update { it.copy(errorMessage = null) }
+            is InterviewUiEvent.RetryLastRequest -> retryLastRequest()
+            is InterviewUiEvent.DismissError -> _uiState.update {
+                it.copy(errorMessage = null, errorCanRetry = false)
+            }
             is InterviewUiEvent.Reset -> reset()
         }
     }
@@ -53,12 +61,25 @@ class InterviewViewModel(
         val level = currentState.level.trim()
         if (topic.isEmpty() || level.isEmpty() || currentState.isGenerating) return
 
+        if (!isOnline()) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = NO_INTERNET_MESSAGE,
+                    errorCanRetry = true,
+                    lastFailedAnswer = null,
+                )
+            }
+            return
+        }
+
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isGenerating = true,
                     errorMessage = null,
+                    errorCanRetry = false,
+                    lastFailedAnswer = null,
                 )
             }
             try {
@@ -77,6 +98,8 @@ class InterviewViewModel(
                         tokenRecords = listOf(usage),
                         totalUsage = usage,
                         errorMessage = null,
+                        errorCanRetry = false,
+                        lastFailedAnswer = null,
                     )
                 }
             } catch (e: CancellationException) {
@@ -85,7 +108,9 @@ class InterviewViewModel(
                 _uiState.update {
                     it.copy(
                         isGenerating = false,
-                        errorMessage = e.localizedMessage ?: "Failed to start interview",
+                        errorMessage = e.toAiError().message,
+                        errorCanRetry = e.canManuallyRetry(),
+                        lastFailedAnswer = null,
                     )
                 }
             }
@@ -96,6 +121,17 @@ class InterviewViewModel(
         val cleanAnswer = answer.trim()
         val currentState = _uiState.value
         if (cleanAnswer.isEmpty() || currentState.isGenerating) return
+
+        if (!isOnline()) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = NO_INTERNET_MESSAGE,
+                    errorCanRetry = true,
+                    lastFailedAnswer = cleanAnswer,
+                )
+            }
+            return
+        }
 
         val answerIndex = currentState.questionNumber
         val userMessage = InterviewMessage(sender = Sender.USER, text = cleanAnswer)
@@ -108,6 +144,8 @@ class InterviewViewModel(
                     isGenerating = true,
                     messages = state.messages + userMessage + thinkingMessage,
                     errorMessage = null,
+                    errorCanRetry = false,
+                    lastFailedAnswer = null,
                 )
             }
 
@@ -165,10 +203,22 @@ class InterviewViewModel(
                         messages = state.messages.filterNot {
                             it.id == userMessage.id || it.id == thinkingMessage.id
                         },
-                        errorMessage = e.localizedMessage ?: "Failed to submit answer",
+                        errorMessage = e.toAiError().message,
+                        errorCanRetry = e.canManuallyRetry(),
+                        lastFailedAnswer = cleanAnswer,
                     )
                 }
             }
+        }
+    }
+
+    private fun retryLastRequest() {
+        val state = _uiState.value
+        if (state.isGenerating) return
+        when (state.screen) {
+            Screen.Setup -> start()
+            Screen.Interview -> state.lastFailedAnswer?.let(::submit)
+            Screen.Scorecard -> Unit
         }
     }
 
@@ -182,7 +232,11 @@ class InterviewViewModel(
     companion object {
         val factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                InterviewViewModel(repository = DefaultInterviewRepository())
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
+                InterviewViewModel(
+                    repository = DefaultInterviewRepository(),
+                    isOnline = { app?.isOnline() ?: true },
+                )
             }
         }
     }

@@ -8,5 +8,8 @@ sealed interface RoastUiState {
         val isStreaming: Boolean = false,
     ) : RoastUiState
 
-    data class Error(val message: String) : RoastUiState
+    data class Error(
+        val message: String,
+        val canRetry: Boolean = true,
+    ) : RoastUiState
 }

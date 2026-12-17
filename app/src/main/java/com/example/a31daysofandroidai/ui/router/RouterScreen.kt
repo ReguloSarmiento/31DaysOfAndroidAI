@@ -277,11 +277,20 @@ fun RouterScreenContent(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                         shape = RoundedCornerShape(12.dp),
                     ) {
-                        Text(
-                            text = "Blocked: $reason",
-                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        Column(
                             modifier = Modifier.padding(12.dp),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = reason,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            if (uiState.canRetryError && !uiState.isLoading) {
+                                OutlinedButton(onClick = { onEvent(RouterUiEvent.SendRequest) }) {
+                                    Text("Retry")
+                                }
+                            }
+                        }
                     }
                 }
 

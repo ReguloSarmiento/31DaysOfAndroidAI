@@ -13,6 +13,7 @@ data class RouterUiState(
     val sourceLabel: String? = null,
     val replyText: String = "",
     val blockedReason: String? = null,
+    val canRetryError: Boolean = false,
     val decisions: List<Decision> = emptyList(),
     val showRouteLog: Boolean = false,
 )

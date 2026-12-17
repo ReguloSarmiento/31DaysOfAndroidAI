@@ -71,5 +71,7 @@
     <string name="device_check_report_footer">Checked by my own AI app · #31DaysOfAndroidAI</string>
     <string name="device_check_share_btn">Share report card</string>
     <string name="device_check_share_chooser">Share AI compatibility report</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
 
 </resources>

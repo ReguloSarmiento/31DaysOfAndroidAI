@@ -28,5 +28,7 @@ sealed interface Message {
         val totalTime: Duration? = null,
         val isStreaming: Boolean,
         val isError: Boolean = false,
+        val canRetry: Boolean = false,
+        val retryPrompt: String? = null,
     ) : Message
 }

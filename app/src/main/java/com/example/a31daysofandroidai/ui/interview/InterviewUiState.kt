@@ -35,4 +35,6 @@ data class InterviewUiState(
     val studyNext: String = "",
     val rawScorecardSummary: String = "",
     val errorMessage: String? = null,
+    val errorCanRetry: Boolean = false,
+    val lastFailedAnswer: String? = null,
 )

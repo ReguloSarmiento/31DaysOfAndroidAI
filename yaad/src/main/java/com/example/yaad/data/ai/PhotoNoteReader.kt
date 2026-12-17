@@ -68,16 +68,19 @@ class DefaultPhotoNoteReader(
                     responseMimeType = "application/json"
                     responseSchema = noteSchema
                 },
+                requestOptions = defaultRequestOptions(),
             )
     }
 
     suspend fun askAboutPhoto(photo: Bitmap): GenerateContentResponse =
-        photoReader.generateContent(
-            content {
-                image(photo)
-                text("Today is ${todayProvider()}. Turn this photo into a note.")
-            }
-        )
+        withRetry {
+            photoReader.generateContent(
+                content {
+                    image(photo)
+                    text("Today is ${todayProvider()}. Turn this photo into a note.")
+                }
+            )
+        }
 
     override suspend fun readPhoto(uriString: String): PhotoResult =
         readPhoto(Uri.parse(uriString))

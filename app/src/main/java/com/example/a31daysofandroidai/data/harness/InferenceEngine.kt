@@ -3,6 +3,8 @@ package com.example.a31daysofandroidai.data.harness
 import android.content.Context
 import android.os.PowerManager
 import android.os.SystemClock
+import com.example.a31daysofandroidai.data.ai.defaultRequestOptions
+import com.example.a31daysofandroidai.data.ai.retryStreamBeforeFirstText
 import com.example.a31daysofandroidai.data.localllm.GREEDY_SAMPLER
 import com.example.a31daysofandroidai.data.localllm.LocalLlm
 import com.google.firebase.Firebase
@@ -44,18 +46,25 @@ class DeviceEngine(
 
 class CloudEngine(
     private val modelName: String = "gemini-3.5-flash-lite",
+    private val enableRetry: Boolean = true,
 ) : InferenceEngine {
     private val model =
         Firebase.ai(backend = GenerativeBackend.googleAI())
             .generativeModel(
                 modelName = modelName,
+                requestOptions = defaultRequestOptions(),
             )
     override val name get() = "Cloud · $modelName"
     override val where = Where.CLOUD
     override suspend fun prepare() = Unit
-    override fun generate(prompt: String) =
-        model.generateContentStream(prompt)
-            .map { it.text.orEmpty() }
+    override fun generate(prompt: String): Flow<String> =
+        if (enableRetry) {
+            retryStreamBeforeFirstText {
+                model.generateContentStream(prompt).map { it.text.orEmpty() }
+            }
+        } else {
+            model.generateContentStream(prompt).map { it.text.orEmpty() }
+        }
     override fun close() = Unit
 }
 
