@@ -11,15 +11,28 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
+/** Represents the semantic classification of an AI request. */
 enum class Kind { SHORT, SUMMARY, JSON }
+
+/** Defines user preferences regarding when cloud inference is permitted. */
 enum class CloudPolicy { NEVER, WIFI_ONLY, ALLOWED }
 
+/**
+ * Encapsulates an incoming AI generation request.
+ *
+ * @property kind The semantic task classification.
+ * @property prompt The natural language prompt text.
+ * @property private Whether the prompt contains sensitive user data requiring on-device execution.
+ */
 data class AiRequest(
     val kind: Kind,
     val prompt: String,
     val private: Boolean = false,
 )
 
+/**
+ * Encapsulates the current hardware, network, and device state conditions.
+ */
 data class Conditions(
     val deviceReady: Boolean,
     val online: Boolean,
@@ -29,6 +42,14 @@ data class Conditions(
     val cloudPolicy: CloudPolicy,
 )
 
+/**
+ * Reads and evaluates current device conditions including network connectivity, power saver mode, and thermal status.
+ *
+ * @param context Application context used to query system services.
+ * @param deviceReady Whether the local on-device model file is downloaded and ready.
+ * @param policy User-configured cloud usage policy.
+ * @return A populated [Conditions] instance representing current device telemetry.
+ */
 fun readConditions(
     context: Context,
     deviceReady: Boolean,
@@ -48,11 +69,17 @@ fun readConditions(
     )
 }
 
+/**
+ * Defines static routing heuristics and capability limits.
+ */
 data class RoutingRules(
     val deviceMaxInputTokens: Int = 900,
     val deviceWins: Set<Kind> = setOf(Kind.SHORT, Kind.JSON),
 )
 
+/**
+ * Evaluates whether cloud inference is permitted under current request constraints and device conditions.
+ */
 fun cloudOk(req: AiRequest, c: Conditions): Boolean =
     !req.private && c.online && when (c.cloudPolicy) {
         CloudPolicy.NEVER -> false
@@ -60,6 +87,9 @@ fun cloudOk(req: AiRequest, c: Conditions): Boolean =
         CloudPolicy.ALLOWED -> true
     }
 
+/**
+ * Evaluates whether on-device inference is capable of handling the request within token and model constraints.
+ */
 fun deviceOk(
     req: AiRequest,
     c: Conditions,
@@ -67,6 +97,9 @@ fun deviceOk(
 ): Boolean =
     c.deviceReady && req.prompt.length / 4 <= rules.deviceMaxInputTokens
 
+/**
+ * Represents stream events emitted during hybrid router execution.
+ */
 sealed interface Event {
     data class Source(val label: String) : Event
     data class Piece(val text: String) : Event
@@ -74,6 +107,9 @@ sealed interface Event {
     data class Blocked(val why: String) : Event
 }
 
+/**
+ * Records a routing execution decision for analytics and observability logs.
+ */
 data class Decision(
     val kind: Kind,
     val route: String,
@@ -82,9 +118,11 @@ data class Decision(
     val totalMs: Long,
 )
 
+/** Generates a human-readable source chip label explaining the routing decision. */
 fun label(engine: InferenceEngine, why: String) =
     (if (engine.where == Where.DEVICE) "On this phone" else "Cloud") + " · " + why
 
+/** Represents the determined routing target and rationale. */
 sealed interface Route {
     val why: String
     data class Device(override val why: String) : Route
@@ -92,6 +130,14 @@ sealed interface Route {
     data class Blocked(override val why: String) : Route
 }
 
+/**
+ * Determines whether an AI request should be processed on-device or in the cloud, or if it must be blocked.
+ *
+ * @param req The incoming AI request.
+ * @param c Current device telemetry conditions.
+ * @param rules Routing heuristics and limits.
+ * @return The selected [Route] target and reason.
+ */
 fun route(
     req: AiRequest,
     c: Conditions,
@@ -122,6 +168,17 @@ fun route(
     }
 }
 
+/**
+ * Executes the hybrid routing strategy, streaming generation tokens and handling automatic fallback.
+ *
+ * @param req The AI request.
+ * @param c Current conditions.
+ * @param rules Routing rules.
+ * @param device Local device inference engine.
+ * @param cloud Cloud inference engine.
+ * @param onDecision Callback invoked with the final routing decision telemetry.
+ * @return A [Flow] of [Event] items representing streaming generation progress.
+ */
 fun answer(
     req: AiRequest,
     c: Conditions,

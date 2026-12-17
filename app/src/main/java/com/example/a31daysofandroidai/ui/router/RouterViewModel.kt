@@ -13,13 +13,12 @@ import com.example.a31daysofandroidai.data.localllm.DefaultLocalLlmRepository
 import com.example.a31daysofandroidai.data.localllm.LocalLlmRepository
 import com.example.a31daysofandroidai.data.router.AiRequest
 import com.example.a31daysofandroidai.data.router.CloudPolicy
-import com.example.a31daysofandroidai.data.router.Decision
+import com.example.a31daysofandroidai.data.router.DefaultTelemetryRepository
 import com.example.a31daysofandroidai.data.router.Event
 import com.example.a31daysofandroidai.data.router.Kind
 import com.example.a31daysofandroidai.data.router.RouterPreferences
-import com.example.a31daysofandroidai.data.router.RoutingRules
-import com.example.a31daysofandroidai.data.router.answer
-import com.example.a31daysofandroidai.data.router.readConditions
+import com.example.a31daysofandroidai.domain.router.AnswerPromptUseCase
+import com.example.a31daysofandroidai.domain.router.TelemetryRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,15 +28,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * ViewModel responsible for orchestrating hybrid routing requests, managing UI state via UDF,
+ * and coordinating between local device engines and cloud engines following Clean Architecture.
+ */
 class RouterViewModel @JvmOverloads constructor(
     application: Application,
     private val localLlmRepository: LocalLlmRepository = DefaultLocalLlmRepository(application),
+    private val telemetryRepository: TelemetryRepository = DefaultTelemetryRepository(application),
     private val cloudEngine: InferenceEngine = CloudEngine(),
     private val routerPreferences: RouterPreferences = RouterPreferences(application),
+    private val answerPromptUseCase: AnswerPromptUseCase = AnswerPromptUseCase(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : AndroidViewModel(application) {
-
-    private val rules = RoutingRules()
 
     private val _uiState = MutableStateFlow(RouterUiState())
     val uiState: StateFlow<RouterUiState> = _uiState.asStateFlow()
@@ -52,6 +55,11 @@ class RouterViewModel @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Single entry point for all UI interactions following Unidirectional Data Flow (UDF).
+     *
+     * @param event The [RouterUiEvent] dispatched from the UI.
+     */
     fun onEvent(event: RouterUiEvent) {
         when (event) {
             is RouterUiEvent.SetPolicy -> setPolicy(event.policy)
@@ -106,10 +114,6 @@ class RouterViewModel @JvmOverloads constructor(
         val context = getApplication<Application>()
         val modelFile = localLlmRepository.getModelFile()
         val deviceReady = modelFile.exists()
-        val conditions = readConditions(context, deviceReady, state.policy)
-        val request = AiRequest(kind = state.taskKind, prompt = prompt, private = state.isPrivate)
-
-        val deviceEngine: InferenceEngine = DeviceEngine(context, modelFile)
 
         answerJob?.cancel()
         answerJob = viewModelScope.launch(ioDispatcher) {
@@ -122,10 +126,13 @@ class RouterViewModel @JvmOverloads constructor(
                 )
             }
             try {
-                answer(
+                val conditions = telemetryRepository.readConditions(deviceReady, state.policy)
+                val request = AiRequest(kind = state.taskKind, prompt = prompt, private = state.isPrivate)
+                val deviceEngine: InferenceEngine = DeviceEngine(context, modelFile)
+
+                answerPromptUseCase(
                     req = request,
                     c = conditions,
-                    rules = rules,
                     device = deviceEngine,
                     cloud = cloudEngine,
                     onDecision = { decision ->
@@ -169,8 +176,10 @@ class RouterViewModel @JvmOverloads constructor(
                 RouterViewModel(
                     application = app,
                     localLlmRepository = DefaultLocalLlmRepository(app),
+                    telemetryRepository = DefaultTelemetryRepository(app),
                     cloudEngine = CloudEngine(),
                     routerPreferences = RouterPreferences(app),
+                    answerPromptUseCase = AnswerPromptUseCase(),
                 )
             }
         }
