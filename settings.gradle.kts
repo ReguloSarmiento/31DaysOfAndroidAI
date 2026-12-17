@@ -23,5 +23,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "A31DaysOfAndroidAI"
-include(":app")
+include(":app", ":yaad")
  
