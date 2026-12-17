@@ -3,6 +3,8 @@ package com.example.yaad.ui.yaad
 import com.example.yaad.data.ai.NoteKind
 import com.example.yaad.data.note.Note
 
+enum class YaadTab { NOTES, MEANING_LAB }
+
 /**
  * Unidirectional UI state for the Yaad capture, review, and notes flow.
  */
@@ -10,6 +12,8 @@ sealed interface YaadUiState {
     data class Idle(
         val notes: List<Note> = emptyList(),
         val selectedNote: Note? = null,
+        val similarNotes: List<Pair<Note, Float>> = emptyList(),
+        val activeTab: YaadTab = YaadTab.NOTES,
     ) : YaadUiState
 
     data object Reading : YaadUiState

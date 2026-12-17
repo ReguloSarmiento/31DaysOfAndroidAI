@@ -1,5 +1,6 @@
 package com.example.yaad
 
+import android.app.Application
 import android.net.Uri
 import com.example.yaad.data.ai.NO_INTERNET_MESSAGE
 import com.example.yaad.data.ai.NoteKind
@@ -15,8 +16,8 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -54,6 +55,7 @@ class YaadViewModelTest {
         val repo = FakeNoteRepository()
         val deletedPaths = mutableListOf<String?>()
         val viewModel = YaadViewModel(
+            application = Application(),
             noteRepository = repo,
             photoNoteReader = FakePhotoNoteReader { deferred.await() },
             deletePhotoFile = { deletedPaths += it },
@@ -108,6 +110,7 @@ class YaadViewModelTest {
     fun saveReview_rejectsInvalidAmountWithoutSaving() = runTest {
         val repo = FakeNoteRepository()
         val viewModel = YaadViewModel(
+            application = Application(),
             noteRepository = repo,
             photoNoteReader = FakePhotoNoteReader {
                 PhotoResult.Read(
@@ -147,6 +150,7 @@ class YaadViewModelTest {
         val repo = FakeNoteRepository()
         val deletedPaths = mutableListOf<String?>()
         val viewModel = YaadViewModel(
+            application = Application(),
             noteRepository = repo,
             photoNoteReader = FakePhotoNoteReader {
                 PhotoResult.Read(
@@ -186,6 +190,7 @@ class YaadViewModelTest {
         val repo = FakeNoteRepository()
         var nextAction: suspend () -> PhotoResult = { PhotoResult.Unreadable }
         val viewModel = YaadViewModel(
+            application = Application(),
             noteRepository = repo,
             photoNoteReader = FakePhotoNoteReader { nextAction() },
             deletePhotoFile = {},
@@ -226,6 +231,7 @@ class YaadViewModelTest {
         var online = false
         var readerCalls = 0
         val viewModel = YaadViewModel(
+            application = Application(),
             noteRepository = repo,
             photoNoteReader = FakePhotoNoteReader {
                 readerCalls++
@@ -281,6 +287,7 @@ class YaadViewModelTest {
         val repo = FakeNoteRepository(listOf(existing))
         val deletedPaths = mutableListOf<String?>()
         val viewModel = YaadViewModel(
+            application = Application(),
             noteRepository = repo,
             photoNoteReader = FakePhotoNoteReader { PhotoResult.Unreadable },
             deletePhotoFile = { deletedPaths += it },

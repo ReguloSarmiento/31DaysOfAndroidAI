@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,6 +33,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -53,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.example.yaad.R
 import com.example.yaad.data.ai.NoteKind
 import com.example.yaad.data.note.Note
+import com.example.yaad.ui.meaninglab.MeaningLabScreen
 
 /**
  * Screen 1: Displays saved notes newest-first, empty-state guidance, and the Snap action.
@@ -77,41 +81,75 @@ fun NotesScreen(
                 },
             )
         },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = state.activeTab == YaadTab.NOTES,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.NOTES)) },
+                    icon = { Icon(Icons.Default.Description, contentDescription = null) },
+                    label = { Text("Notes") },
+                )
+                NavigationBarItem(
+                    selected = state.activeTab == YaadTab.MEANING_LAB,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.MEANING_LAB)) },
+                    icon = { Icon(Icons.Default.Science, contentDescription = null) },
+                    label = { Text("Meaning Lab") },
+                )
+            }
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onSnapClick,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Default.CameraAlt,
-                        contentDescription = null,
-                    )
-                },
-                text = { Text(stringResource(R.string.snap_button)) },
-            )
+            if (state.activeTab == YaadTab.NOTES) {
+                ExtendedFloatingActionButton(
+                    onClick = onSnapClick,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.CameraAlt,
+                            contentDescription = null,
+                        )
+                    },
+                    text = { Text(stringResource(R.string.snap_button)) },
+                )
+            }
         },
     ) { innerPadding ->
-        if (state.notes.isEmpty()) {
-            EmptyNotesState(
-                innerPadding = innerPadding,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .consumeWindowInsets(innerPadding),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = innerPadding.calculateTopPadding() + 8.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 96.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(items = state.notes, key = { it.id }) { note ->
-                    NoteListItem(
-                        note = note,
-                        onClick = { onEvent(YaadUiEvent.OpenNoteDetail(note)) },
+        when (state.activeTab) {
+            YaadTab.NOTES -> {
+                if (state.notes.isEmpty()) {
+                    EmptyNotesState(
+                        innerPadding = innerPadding,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .consumeWindowInsets(innerPadding),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = innerPadding.calculateTopPadding() + 8.dp,
+                            bottom = innerPadding.calculateBottomPadding() + 96.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(items = state.notes, key = { it.id }) { note ->
+                            NoteListItem(
+                                note = note,
+                                onClick = { onEvent(YaadUiEvent.OpenNoteDetail(note)) },
+                            )
+                        }
+                    }
+                }
+            }
+            YaadTab.MEANING_LAB -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    MeaningLabScreen(
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
@@ -122,6 +160,8 @@ fun NotesScreen(
     if (selectedNote != null) {
         NoteDetailSheet(
             note = selectedNote,
+            similarNotes = state.similarNotes,
+            onEvent = onEvent,
             onDismiss = { onEvent(YaadUiEvent.CloseNoteDetail) },
             onDelete = { onEvent(YaadUiEvent.DeleteNote(selectedNote)) },
         )
@@ -241,6 +281,8 @@ private fun NoteListItem(
 @Composable
 private fun NoteDetailSheet(
     note: Note,
+    similarNotes: List<Pair<Note, Float>>,
+    onEvent: (YaadUiEvent) -> Unit,
     onDismiss: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -344,6 +386,14 @@ private fun NoteDetailSheet(
                 Text(
                     text = note.text,
                     style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            if (similarNotes.isNotEmpty()) {
+                HorizontalDivider()
+                SimilarNotesSection(
+                    similarNotes = similarNotes,
+                    onNoteClick = { onEvent(YaadUiEvent.OpenNoteDetail(it)) },
                 )
             }
 
