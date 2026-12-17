@@ -1,12 +1,14 @@
 package com.example.yaad.ui.yaad
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.yaad.YaadApplication
 import com.example.yaad.data.ai.DefaultPhotoNoteReader
+import com.example.yaad.data.ai.Embedder
 import com.example.yaad.data.ai.NO_INTERNET_MESSAGE
 import com.example.yaad.data.ai.NoteKind
 import com.example.yaad.data.ai.PhotoNoteReader
@@ -15,10 +17,12 @@ import com.example.yaad.data.ai.canManuallyRetry
 import com.example.yaad.data.ai.isOnline
 import com.example.yaad.data.ai.isValidIsoDate
 import com.example.yaad.data.ai.parsePositiveAmount
+import com.example.yaad.data.ai.similarNotes
 import com.example.yaad.data.ai.toAiError
 import com.example.yaad.data.note.Note
 import com.example.yaad.data.note.NoteRepository
 import com.example.yaad.data.photo.PhotoStorage
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -33,16 +37,24 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
 /**
- * Coordinates multimodal photo reading, draft review editing (surviving configuration changes),
- * and Room persistence for Yaad.
+ * Coordinates multimodal photo reading, draft review editing, Room persistence,
+ * and semantic embeddings similarity for Yaad.
  */
-class YaadViewModel(
+class YaadViewModel @JvmOverloads constructor(
+    application: Application,
     private val noteRepository: NoteRepository,
     private val photoNoteReader: PhotoNoteReader,
     private val deletePhotoFile: suspend (String?) -> Unit = { path -> PhotoStorage.deletePhoto(path) },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val isOnline: () -> Boolean = { true },
-) : ViewModel() {
+) : AndroidViewModel(application) {
+
+    private val embedder by lazy {
+        Embedder(
+            Embedder.getModelFile(application),
+            try { application.cacheDir } catch (_: Exception) { File(".") }
+        )
+    }
 
     private sealed interface CaptureState {
         data object Idle : CaptureState
@@ -54,18 +66,67 @@ class YaadViewModel(
 
     private val captureState = MutableStateFlow<CaptureState>(CaptureState.Idle)
     private val selectedNoteId = MutableStateFlow<Long?>(null)
+    private val activeTab = MutableStateFlow(YaadTab.NOTES)
+    private val similarNotesState = MutableStateFlow<List<Pair<Note, Float>>>(emptyList())
+
     private var readJob: Job? = null
     private var lastPhotoUriString: String? = null
+
+    init {
+        observeSelectedNote()
+    }
+
+    /**
+     * Observes changes to [selectedNoteId] and computes semantically similar notes
+     * when a note is selected and the embedding model is available.
+     */
+    private fun observeSelectedNote() {
+        viewModelScope.launch(ioDispatcher) {
+            selectedNoteId.collect { id ->
+                if (id == null) {
+                    similarNotesState.value = emptyList()
+                    return@collect
+                }
+                loadSimilarNotesFor(id)
+            }
+        }
+    }
+
+    /**
+     * Loads and caches semantically similar notes for the specified [noteId].
+     */
+    private suspend fun loadSimilarNotesFor(noteId: Long) {
+        val notes = noteRepository.list()
+        val note = notes.firstOrNull { it.id == noteId } ?: run {
+            similarNotesState.value = emptyList()
+            return
+        }
+
+        if (!Embedder.getModelFile(getApplication()).exists()) {
+            similarNotesState.value = emptyList()
+            return
+        }
+
+        try {
+            similarNotesState.value = similarNotes(note, notes, embedder)
+        } catch (_: Exception) {
+            similarNotesState.value = emptyList()
+        }
+    }
 
     val uiState: StateFlow<YaadUiState> = combine(
         noteRepository.all(),
         captureState,
         selectedNoteId,
-    ) { notes, capture, selectedId ->
+        activeTab,
+        similarNotesState,
+    ) { notes, capture, selectedId, tab, similar ->
         when (capture) {
             CaptureState.Idle -> YaadUiState.Idle(
                 notes = notes,
                 selectedNote = selectedId?.let { id -> notes.firstOrNull { it.id == id } },
+                similarNotes = similar,
+                activeTab = tab,
             )
             CaptureState.Reading -> YaadUiState.Reading
             is CaptureState.Review -> capture.state
@@ -97,6 +158,7 @@ class YaadViewModel(
             is YaadUiEvent.OpenNoteDetail -> selectedNoteId.value = event.note.id
             YaadUiEvent.CloseNoteDetail -> selectedNoteId.value = null
             is YaadUiEvent.DeleteNote -> deleteNote(event.note)
+            is YaadUiEvent.SwitchTab -> activeTab.value = event.tab
         }
     }
 
@@ -234,11 +296,20 @@ class YaadViewModel(
         }
     }
 
+    override fun onCleared() {
+        try {
+            viewModelScope.launch(Dispatchers.Default) {
+                embedder.close()
+            }
+        } catch (_: Exception) {}
+    }
+
     companion object {
         val factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]) as YaadApplication
                 YaadViewModel(
+                    application = app,
                     noteRepository = app.noteRepository,
                     photoNoteReader = DefaultPhotoNoteReader(app),
                     isOnline = { app.isOnline() },

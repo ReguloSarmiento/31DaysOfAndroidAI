@@ -54,6 +54,7 @@ dependencies {
     debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.room)
     ksp(libs.room.compiler)
+    implementation(libs.litertlm.android)
     implementation(libs.material.icons.core)
     implementation(libs.material.icons.extended)
 

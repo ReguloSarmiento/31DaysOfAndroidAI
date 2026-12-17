@@ -21,4 +21,5 @@ sealed interface YaadUiEvent {
     data class OpenNoteDetail(val note: Note) : YaadUiEvent
     data object CloseNoteDetail : YaadUiEvent
     data class DeleteNote(val note: Note) : YaadUiEvent
+    data class SwitchTab(val tab: YaadTab) : YaadUiEvent
 }
