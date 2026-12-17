@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Yaad</string>
+    <string name="empty_notes_message">Snap a bill, an invite or a whiteboard.</string>
+    <string name="gemini_privacy_notice">Photos are sent to Gemini to be read.</string>
+    <string name="snap_button">Snap</string>
+    <string name="take_photo">Take a photo</string>
+    <string name="choose_photo">Choose a photo</string>
+    <string name="reading_photo">Reading photo…</string>
+    <string name="review_title">Review note</string>
+    <string name="tap_to_zoom">Tap to zoom</string>
+    <string name="please_check_prefix">Please check:</string>
+    <string name="save_button">Save</string>
+    <string name="discard_button">Discard</string>
+    <string name="unreadable_message">I can\'t read this photo. Try again with more light.</string>
+    <string name="retake_button">Retake</string>
+    <string name="back_button">Back</string>
+</resources>
