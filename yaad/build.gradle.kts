@@ -57,6 +57,7 @@ dependencies {
     implementation(libs.litertlm.android)
     implementation(libs.material.icons.core)
     implementation(libs.material.icons.extended)
+    implementation(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

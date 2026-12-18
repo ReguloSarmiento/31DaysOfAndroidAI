@@ -1,6 +1,7 @@
 package com.example.yaad
 
 import android.app.Application
+import com.example.yaad.data.ai.YaadIndexApp
 import com.example.yaad.data.note.AppDatabase
 import com.example.yaad.data.note.DefaultNoteRepository
 import com.example.yaad.data.note.NoteRepository
@@ -21,6 +22,7 @@ class YaadApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        YaadIndexApp.init(this)
         if (Firebase.initialize(this) != null) {
             installAppCheck()
         }
