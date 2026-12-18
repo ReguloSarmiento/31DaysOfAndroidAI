@@ -20,13 +20,18 @@ class Embedder(private val model: File, private val cacheDir: File) {
 
     val modelId = "${model.name}:${model.length()}"
 
-    private fun readyEngine(): EmbeddingEngine = engine ?: EmbeddingEngine(
-        EmbeddingEngineConfig(
-            modelPath = model.absolutePath,
-            backend = Backend.CPU(),
-            cacheDir = cacheDir.absolutePath,
-        ),
-    ).also { it.initialize(); engine = it }
+    private fun readyEngine(): EmbeddingEngine {
+        if (!model.exists()) {
+            throw java.io.FileNotFoundException("Embedding model file not found: ${model.absolutePath}")
+        }
+        return engine ?: EmbeddingEngine(
+            EmbeddingEngineConfig(
+                modelPath = model.absolutePath,
+                backend = Backend.CPU(),
+                cacheDir = cacheDir.absolutePath,
+            ),
+        ).also { it.initialize(); engine = it }
+    }
 
     private suspend fun embed(input: String): FloatArray = withContext(Dispatchers.Default) {
         lock.withLock {

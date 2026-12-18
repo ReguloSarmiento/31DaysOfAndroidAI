@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +58,7 @@ import com.example.yaad.R
 import com.example.yaad.data.ai.NoteKind
 import com.example.yaad.data.note.Note
 import com.example.yaad.ui.meaninglab.MeaningLabScreen
+import com.example.yaad.ui.search.SearchScreen
 
 /**
  * Screen 1: Displays saved notes newest-first, empty-state guidance, and the Snap action.
@@ -94,6 +96,12 @@ fun NotesScreen(
                     onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.MEANING_LAB)) },
                     icon = { Icon(Icons.Default.Science, contentDescription = null) },
                     label = { Text("Meaning Lab") },
+                )
+                NavigationBarItem(
+                    selected = state.activeTab == YaadTab.SEARCH,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.SEARCH)) },
+                    icon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    label = { Text("Search") },
                 )
             }
         },
@@ -150,6 +158,19 @@ fun NotesScreen(
                 ) {
                     MeaningLabScreen(
                         modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            YaadTab.SEARCH -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    SearchScreen(
+                        modifier = Modifier.fillMaxSize(),
+                        onNoteClick = { onEvent(YaadUiEvent.OpenNoteDetail(it)) },
                     )
                 }
             }
