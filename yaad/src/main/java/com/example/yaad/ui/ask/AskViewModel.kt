@@ -6,7 +6,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.yaad.data.ai.askNotes
+import com.example.yaad.data.ai.DefaultRagRepository
+import com.example.yaad.data.ai.RagRepository
 import com.example.yaad.data.ai.toAiError
 import com.example.yaad.data.note.Note
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +17,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class AskViewModel(application: Application) : AndroidViewModel(application) {
+class AskViewModel(
+    application: Application,
+    private val ragRepository: RagRepository = DefaultRagRepository(),
+) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(AskUiState())
     val uiState: StateFlow<AskUiState> = _uiState.asStateFlow()
 
@@ -53,7 +57,7 @@ class AskViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val answer = askNotes(trimmed) { stage, _ ->
+                val answer = ragRepository.ask(trimmed) { stage, _ ->
                     _uiState.update { it.copy(stageMessage = stage) }
                 }
                 val newItem = QnAItem(question = trimmed, answer = answer)
@@ -83,7 +87,7 @@ class AskViewModel(application: Application) : AndroidViewModel(application) {
         val factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
-                AskViewModel(app)
+                AskViewModel(app, DefaultRagRepository())
             }
         }
     }
