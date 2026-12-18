@@ -23,8 +23,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
+import com.example.yaad.ui.ask.AskScreen
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -103,6 +105,12 @@ fun NotesScreen(
                     icon = { Icon(Icons.Default.Search, contentDescription = null) },
                     label = { Text("Search") },
                 )
+                NavigationBarItem(
+                    selected = state.activeTab == YaadTab.ASK,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.ASK)) },
+                    icon = { Icon(Icons.Default.Psychology, contentDescription = null) },
+                    label = { Text("Ask") },
+                )
             }
         },
         floatingActionButton = {
@@ -171,6 +179,20 @@ fun NotesScreen(
                     SearchScreen(
                         modifier = Modifier.fillMaxSize(),
                         onNoteClick = { onEvent(YaadUiEvent.OpenNoteDetail(it)) },
+                    )
+                }
+            }
+            YaadTab.ASK -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    AskScreen(
+                        modifier = Modifier.fillMaxSize(),
+                        onOpenNote = { onEvent(YaadUiEvent.OpenNoteDetail(it)) },
+                        onSearchInstead = { onEvent(YaadUiEvent.SearchInstead(it)) },
                     )
                 }
             }

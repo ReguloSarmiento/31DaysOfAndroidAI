@@ -32,11 +32,11 @@ import kotlin.system.measureTimeMillis
  * ViewModel managing debounced semantic/keyword search and Recall@5 evaluation testing.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class SearchViewModel(application: Application) : AndroidViewModel(application) {
+class SearchViewModel(application: Application, initialQuery: String = "") : AndroidViewModel(application) {
     private val index = YaadIndexApp.index
     private val noteDao = YaadIndexApp.notes
 
-    private val queryFlow = MutableStateFlow("")
+    private val queryFlow = MutableStateFlow(initialQuery)
     private val filterFlow = MutableStateFlow(SearchFilter.BOTH)
     private val isSearchingFlow = MutableStateFlow(false)
     private val isIndexingFlow = MutableStateFlow(false)
@@ -178,10 +178,12 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     companion object {
+        var initialQueryOverride: String = ""
+
         val factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
-                SearchViewModel(app)
+                SearchViewModel(app, initialQueryOverride).also { initialQueryOverride = "" }
             }
         }
     }
