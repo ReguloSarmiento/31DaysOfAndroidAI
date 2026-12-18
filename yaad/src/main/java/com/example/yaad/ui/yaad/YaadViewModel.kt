@@ -22,6 +22,7 @@ import com.example.yaad.data.ai.toAiError
 import com.example.yaad.data.note.Note
 import com.example.yaad.data.note.NoteRepository
 import com.example.yaad.data.photo.PhotoStorage
+import com.example.yaad.ui.search.SearchViewModel
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -159,6 +160,10 @@ class YaadViewModel @JvmOverloads constructor(
             YaadUiEvent.CloseNoteDetail -> selectedNoteId.value = null
             is YaadUiEvent.DeleteNote -> deleteNote(event.note)
             is YaadUiEvent.SwitchTab -> activeTab.value = event.tab
+            is YaadUiEvent.SearchInstead -> {
+                SearchViewModel.initialQueryOverride = event.query
+                activeTab.value = YaadTab.SEARCH
+            }
         }
     }
 
