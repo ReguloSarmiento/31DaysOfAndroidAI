@@ -13,7 +13,6 @@ const val GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 /**
  * Repository interface for Retrieval-Augmented Generation (RAG) queries and citations.
- * Follows Clean Architecture and Dependency Inversion Principle.
  */
 interface RagRepository {
     suspend fun ask(
