@@ -26,7 +26,11 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.SmartToy
 import com.example.yaad.ui.ask.AskScreen
+import com.example.yaad.ui.assistant.AssistantScreen
+import com.example.yaad.ui.tasks.TasksScreen
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -111,6 +115,18 @@ fun NotesScreen(
                     icon = { Icon(Icons.Default.Psychology, contentDescription = null) },
                     label = { Text("Ask") },
                 )
+                NavigationBarItem(
+                    selected = state.activeTab == YaadTab.ASSISTANT,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.ASSISTANT)) },
+                    icon = { Icon(Icons.Default.SmartToy, contentDescription = null) },
+                    label = { Text("Assistant") },
+                )
+                NavigationBarItem(
+                    selected = state.activeTab == YaadTab.TASKS,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.TASKS)) },
+                    icon = { Icon(Icons.Default.Checklist, contentDescription = null) },
+                    label = { Text("Tasks") },
+                )
             }
         },
         floatingActionButton = {
@@ -193,6 +209,30 @@ fun NotesScreen(
                         modifier = Modifier.fillMaxSize(),
                         onOpenNote = { onEvent(YaadUiEvent.OpenNoteDetail(it)) },
                         onSearchInstead = { onEvent(YaadUiEvent.SearchInstead(it)) },
+                    )
+                }
+            }
+            YaadTab.ASSISTANT -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    AssistantScreen(
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            YaadTab.TASKS -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    TasksScreen(
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }

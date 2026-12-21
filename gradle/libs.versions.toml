@@ -20,6 +20,7 @@ datastorePreferences = "1.1.2"
 roomVersion = "2.8.5"
 ksp = "2.2.10-2.0.2"
 orgJson = "20200518"
+kotlinxSerialization = "1.7.3"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -52,6 +53,7 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 room = { group = "androidx.room", name = "room-ktx", version.ref = "roomVersion" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "roomVersion" }
 org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
