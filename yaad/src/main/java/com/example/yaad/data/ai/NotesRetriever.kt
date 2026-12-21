@@ -22,3 +22,5 @@ class NotesRetriever(
         }.mapIndexed { i, (note, text) -> Source(i + 1, note, text) }
     }
 }
+
+suspend fun gather(question: String): List<Source> = NotesRetriever().gather(question)

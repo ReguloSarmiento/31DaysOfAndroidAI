@@ -3,7 +3,7 @@ package com.example.yaad.ui.yaad
 import com.example.yaad.data.ai.NoteKind
 import com.example.yaad.data.note.Note
 
-enum class YaadTab { NOTES, MEANING_LAB, SEARCH, ASK }
+enum class YaadTab { NOTES, MEANING_LAB, SEARCH, ASK, ASSISTANT, TASKS }
 
 /**
  * Unidirectional UI state for the Yaad capture, review, and notes flow.
