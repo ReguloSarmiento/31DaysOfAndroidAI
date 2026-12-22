@@ -22,14 +22,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.Storage
+import com.example.yaad.ui.agent.AgentScreen
 import com.example.yaad.ui.ask.AskScreen
 import com.example.yaad.ui.assistant.AssistantScreen
+import com.example.yaad.ui.memory.MemoryScreen
 import com.example.yaad.ui.tasks.TasksScreen
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -126,6 +130,18 @@ fun NotesScreen(
                     onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.TASKS)) },
                     icon = { Icon(Icons.Default.Checklist, contentDescription = null) },
                     label = { Text("Tasks") },
+                )
+                NavigationBarItem(
+                    selected = state.activeTab == YaadTab.AGENT,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.AGENT)) },
+                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
+                    label = { Text("Goals") },
+                )
+                NavigationBarItem(
+                    selected = state.activeTab == YaadTab.MEMORY,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.MEMORY)) },
+                    icon = { Icon(Icons.Default.Storage, contentDescription = null) },
+                    label = { Text("Memory") },
                 )
             }
         },
@@ -232,6 +248,30 @@ fun NotesScreen(
                         .consumeWindowInsets(innerPadding),
                 ) {
                     TasksScreen(
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            YaadTab.AGENT -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    AgentScreen(
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            YaadTab.MEMORY -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    MemoryScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
