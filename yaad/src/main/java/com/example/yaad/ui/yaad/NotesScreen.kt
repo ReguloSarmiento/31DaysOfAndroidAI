@@ -20,21 +20,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.Storage
-import com.example.yaad.ui.agent.AgentScreen
-import com.example.yaad.ui.ask.AskScreen
-import com.example.yaad.ui.assistant.AssistantScreen
-import com.example.yaad.ui.memory.MemoryScreen
-import com.example.yaad.ui.tasks.TasksScreen
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,11 +59,18 @@ import androidx.compose.ui.unit.dp
 import com.example.yaad.R
 import com.example.yaad.data.ai.NoteKind
 import com.example.yaad.data.note.Note
+import com.example.yaad.ui.agent.AgentScreen
+import com.example.yaad.ui.ask.AskScreen
+import com.example.yaad.ui.assistant.AssistantScreen
+import com.example.yaad.ui.hub.HubScreen
 import com.example.yaad.ui.meaninglab.MeaningLabScreen
+import com.example.yaad.ui.memory.MemoryScreen
 import com.example.yaad.ui.search.SearchScreen
+import com.example.yaad.ui.tasks.TasksScreen
 
 /**
  * Screen 1: Displays saved notes newest-first, empty-state guidance, and the Snap action.
+ * Coordinates bottom navigation (4 core tabs: Notes, Tasks, Assistant, Hub) and sub-feature routing.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,16 +80,40 @@ fun NotesScreen(
     onSnapClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isSubFeature = state.activeTab in listOf(
+        YaadTab.SEARCH, YaadTab.ASK, YaadTab.MEANING_LAB, YaadTab.AGENT, YaadTab.MEMORY
+    )
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(R.string.app_name),
+                        text = when (state.activeTab) {
+                            YaadTab.NOTES -> stringResource(R.string.app_name)
+                            YaadTab.TASKS -> "Tasks"
+                            YaadTab.ASSISTANT -> "Assistant"
+                            YaadTab.HUB -> "AI & Tools Hub"
+                            YaadTab.SEARCH -> "Search by Meaning"
+                            YaadTab.ASK -> "Ask Your Notes"
+                            YaadTab.MEANING_LAB -> "Meaning Lab"
+                            YaadTab.AGENT -> "AI Agent Goals"
+                            YaadTab.MEMORY -> "Agent Memory"
+                        },
                         fontWeight = FontWeight.Bold,
                     )
                 },
+                navigationIcon = {
+                    if (isSubFeature) {
+                        IconButton(onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.HUB)) }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back to Hub",
+                            )
+                        }
+                    }
+                }
             )
         },
         bottomBar = {
@@ -102,22 +125,10 @@ fun NotesScreen(
                     label = { Text("Notes") },
                 )
                 NavigationBarItem(
-                    selected = state.activeTab == YaadTab.MEANING_LAB,
-                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.MEANING_LAB)) },
-                    icon = { Icon(Icons.Default.Science, contentDescription = null) },
-                    label = { Text("Meaning Lab") },
-                )
-                NavigationBarItem(
-                    selected = state.activeTab == YaadTab.SEARCH,
-                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.SEARCH)) },
-                    icon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    label = { Text("Search") },
-                )
-                NavigationBarItem(
-                    selected = state.activeTab == YaadTab.ASK,
-                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.ASK)) },
-                    icon = { Icon(Icons.Default.Psychology, contentDescription = null) },
-                    label = { Text("Ask") },
+                    selected = state.activeTab == YaadTab.TASKS,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.TASKS)) },
+                    icon = { Icon(Icons.Default.Checklist, contentDescription = null) },
+                    label = { Text("Tasks") },
                 )
                 NavigationBarItem(
                     selected = state.activeTab == YaadTab.ASSISTANT,
@@ -126,22 +137,10 @@ fun NotesScreen(
                     label = { Text("Assistant") },
                 )
                 NavigationBarItem(
-                    selected = state.activeTab == YaadTab.TASKS,
-                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.TASKS)) },
-                    icon = { Icon(Icons.Default.Checklist, contentDescription = null) },
-                    label = { Text("Tasks") },
-                )
-                NavigationBarItem(
-                    selected = state.activeTab == YaadTab.AGENT,
-                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.AGENT)) },
-                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
-                    label = { Text("Goals") },
-                )
-                NavigationBarItem(
-                    selected = state.activeTab == YaadTab.MEMORY,
-                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.MEMORY)) },
-                    icon = { Icon(Icons.Default.Storage, contentDescription = null) },
-                    label = { Text("Memory") },
+                    selected = state.activeTab == YaadTab.HUB || isSubFeature,
+                    onClick = { onEvent(YaadUiEvent.SwitchTab(YaadTab.HUB)) },
+                    icon = { Icon(Icons.Default.Dashboard, contentDescription = null) },
+                    label = { Text("Hub") },
                 )
             }
         },
@@ -189,6 +188,43 @@ fun NotesScreen(
                     }
                 }
             }
+            YaadTab.TASKS -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    TasksScreen(
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            YaadTab.ASSISTANT -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    AssistantScreen(
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            YaadTab.HUB -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    HubScreen(
+                        onTabSelected = { onEvent(YaadUiEvent.SwitchTab(it)) },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
             YaadTab.MEANING_LAB -> {
                 Box(
                     modifier = Modifier
@@ -225,30 +261,6 @@ fun NotesScreen(
                         modifier = Modifier.fillMaxSize(),
                         onOpenNote = { onEvent(YaadUiEvent.OpenNoteDetail(it)) },
                         onSearchInstead = { onEvent(YaadUiEvent.SearchInstead(it)) },
-                    )
-                }
-            }
-            YaadTab.ASSISTANT -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding),
-                ) {
-                    AssistantScreen(
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-            YaadTab.TASKS -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding),
-                ) {
-                    TasksScreen(
-                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
