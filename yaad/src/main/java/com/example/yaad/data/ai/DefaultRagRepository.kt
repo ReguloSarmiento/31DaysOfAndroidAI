@@ -97,3 +97,8 @@ class DefaultRagRepository(
     }
 }
 
+/** Top-level function wrapper for RAG examination queries. */
+suspend fun askNotes(question: String, onStage: (String, Int) -> Unit = { _, _ -> }): NotesAnswer =
+    DefaultRagRepository().ask(question, onStage)
+
+
