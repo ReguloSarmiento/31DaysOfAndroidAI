@@ -10,9 +10,14 @@ import com.example.yaad.data.ai.Embedder
 import com.example.yaad.data.ai.eval.ExamHistory
 import com.example.yaad.data.ai.eval.Graded
 import com.example.yaad.data.ai.eval.ReportCard
+import com.example.yaad.data.ai.eval.TwoGrades
+import com.example.yaad.data.ai.eval.agreement
+import com.example.yaad.data.ai.eval.geminiJudge
+import com.example.yaad.data.ai.eval.judgeExam
 import com.example.yaad.data.ai.eval.regressions
 import com.example.yaad.data.ai.eval.reportCard
 import com.example.yaad.data.ai.eval.takeExam
+import com.example.yaad.data.ai.eval.testTheJudge
 import com.example.yaad.data.ai.eval.ExamNotebook
 import com.example.yaad.data.ai.askNotes
 import java.io.File
@@ -36,11 +41,14 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onEvent(event: ExamUiEvent) {
         when (event) {
+            is ExamUiEvent.SwitchTab -> _uiState.update { it.copy(activeTab = event.tab) }
             is ExamUiEvent.UpdateLabel -> _uiState.update { it.copy(label = event.label) }
             ExamUiEvent.RunExam -> startExam()
             ExamUiEvent.StopExam -> stopExam()
             is ExamUiEvent.SelectFailedCase -> _uiState.update { it.copy(selectedFailedGraded = event.graded) }
             ExamUiEvent.DismissDetail -> _uiState.update { it.copy(selectedFailedGraded = null) }
+            ExamUiEvent.TestJudge -> testJudgeSuite()
+            is ExamUiEvent.GradeHuman -> gradeHuman(event.index, event.passed)
         }
     }
 
@@ -56,6 +64,9 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
                 reportCard = null,
                 results = emptyList(),
                 regressionsList = emptyList(),
+                humanGrades = emptyMap(),
+                agreementResult = null,
+                finalJudgedScore = null,
             )
         }
 
@@ -96,6 +107,49 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
     private fun stopExam() {
         examJob?.cancel()
         _uiState.update { it.copy(isRunning = false) }
+    }
+
+    private fun testJudgeSuite() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(isTestingJudge = true) }
+            try {
+                val judge = geminiJudge()
+                val trapResults = testTheJudge(judge)
+                _uiState.update { it.copy(isTestingJudge = false, trapResults = trapResults) }
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isTestingJudge = false) }
+            }
+        }
+    }
+
+    private fun gradeHuman(index: Int, passed: Boolean) {
+        val answeredResults = _uiState.value.results.filter { it.answered }.take(10)
+        val newGrades = _uiState.value.humanGrades + (index to passed)
+        _uiState.update { it.copy(humanGrades = newGrades) }
+
+        if (newGrades.size >= answeredResults.size) {
+            viewModelScope.launch(Dispatchers.IO) {
+                try {
+                    val judge = geminiJudge()
+                    val finalResults = judgeExam(answeredResults, judge)
+                    val pairs = answeredResults.mapIndexed { idx, graded ->
+                        TwoGrades(
+                            question = graded.case.question,
+                            mine = newGrades[idx] ?: graded.passed,
+                            judge = finalResults[idx].verdict?.passed ?: graded.passed,
+                        )
+                    }
+                    val agr = agreement(pairs)
+                    val judgedScore = finalResults.count { it.passed }
+                    _uiState.update {
+                        it.copy(
+                            agreementResult = agr,
+                            finalJudgedScore = judgedScore,
+                        )
+                    }
+                } catch (_: Exception) {}
+            }
+        }
     }
 
     companion object {
