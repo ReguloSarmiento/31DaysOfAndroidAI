@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Science
@@ -52,6 +53,7 @@ fun HubScreen(
         HubItem("Meaning Lab", "Cosine similarity testing and comparison playground", Icons.Default.Science, YaadTab.MEANING_LAB),
         HubItem("AI Agent Goals", "Autonomous planning, task creation, and reminders", Icons.Default.AutoAwesome, YaadTab.AGENT),
         HubItem("Agent Memory", "Review and manage saved user preferences", Icons.Default.Storage, YaadTab.MEMORY),
+        HubItem("AI Quality Exam", "Evaluate hallucination rate, evals, and regressions", Icons.Default.Assessment, YaadTab.EXAM),
     )
 
     Surface(
@@ -59,7 +61,7 @@ fun HubScreen(
         color = MaterialTheme.colorScheme.background,
     ) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
