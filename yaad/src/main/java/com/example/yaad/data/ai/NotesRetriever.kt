@@ -1,5 +1,7 @@
 package com.example.yaad.data.ai
 
+import com.example.yaad.data.note.NoteDao
+
 const val MIN_SCORE = 0.35f
 
 /**
@@ -8,7 +10,7 @@ const val MIN_SCORE = 0.35f
  */
 class NotesRetriever(
     private val indexProvider: () -> NoteIndex = { YaadIndexApp.index },
-    private val notesProvider: () -> com.example.yaad.data.note.NoteDao = { YaadIndexApp.notes },
+    private val notesProvider: () -> NoteDao = { YaadIndexApp.notes },
 ) {
     suspend fun gather(question: String): List<Source> {
         val hits = try {
@@ -23,4 +25,8 @@ class NotesRetriever(
     }
 }
 
-suspend fun gather(question: String): List<Source> = NotesRetriever().gather(question)
+suspend fun gather(
+    question: String,
+    index: NoteIndex = YaadIndexApp.index,
+    notes: NoteDao = YaadIndexApp.notes,
+): List<Source> = NotesRetriever(indexProvider = { index }, notesProvider = { notes }).gather(question)

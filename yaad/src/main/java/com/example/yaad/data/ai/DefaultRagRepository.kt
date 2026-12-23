@@ -1,5 +1,6 @@
 package com.example.yaad.data.ai
 
+import com.example.yaad.data.note.NoteDao
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -17,6 +18,8 @@ const val GEMINI_MODEL = "gemini-3.5-flash-lite"
 interface RagRepository {
     suspend fun ask(
         question: String,
+        index: NoteIndex = YaadIndexApp.index,
+        notes: NoteDao = YaadIndexApp.notes,
         onStage: (String, Int) -> Unit = { _, _ -> },
     ): NotesAnswer
 }
@@ -26,7 +29,6 @@ interface RagRepository {
  * [NotesAnswerValidator], and Firebase AI Gemini model.
  */
 class DefaultRagRepository(
-    private val retriever: NotesRetriever = NotesRetriever(),
     private val validator: NotesAnswerValidator = NotesAnswerValidator(),
 ) : RagRepository {
 
@@ -70,9 +72,12 @@ class DefaultRagRepository(
 
     override suspend fun ask(
         question: String,
+        index: NoteIndex,
+        notes: NoteDao,
         onStage: (String, Int) -> Unit,
     ): NotesAnswer {
         onStage("Searching your notes…", 0)
+        val retriever = NotesRetriever(indexProvider = { index }, notesProvider = { notes })
         val sources = retriever.gather(question)
         if (sources.isEmpty()) {
             return NotesAnswer.NotInNotes("No note is close to this question.", 0)
@@ -98,7 +103,9 @@ class DefaultRagRepository(
 }
 
 /** Top-level function wrapper for RAG examination queries. */
-suspend fun askNotes(question: String, onStage: (String, Int) -> Unit = { _, _ -> }): NotesAnswer =
-    DefaultRagRepository().ask(question, onStage)
-
-
+suspend fun askNotes(
+    question: String,
+    index: NoteIndex = YaadIndexApp.index,
+    notes: NoteDao = YaadIndexApp.notes,
+    onStage: (String, Int) -> Unit = { _, _ -> },
+): NotesAnswer = DefaultRagRepository().ask(question, index, notes, onStage)

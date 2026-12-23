@@ -63,11 +63,11 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val app = getApplication<Application>()
                 val embedder = Embedder(Embedder.getModelFile(app), app.cacheDir)
-                ExamNotebook(embedder).open()
+                val book = ExamNotebook(embedder).open()
 
                 val lastPassedSet = examHistory.lastPassed()
                 val results = takeExam(
-                    ask = { askNotes(it) },
+                    ask = { askNotes(it, book.index, book.notes) },
                     onProgress = { current, total ->
                         _uiState.update { it.copy(progressCurrent = current, progressTotal = total) }
                     },
