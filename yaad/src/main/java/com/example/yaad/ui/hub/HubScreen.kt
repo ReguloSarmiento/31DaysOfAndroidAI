@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -54,6 +55,7 @@ fun HubScreen(
         HubItem("AI Agent Goals", "Autonomous planning, task creation, and reminders", Icons.Default.AutoAwesome, YaadTab.AGENT),
         HubItem("Agent Memory", "Review and manage saved user preferences", Icons.Default.Storage, YaadTab.MEMORY),
         HubItem("AI Quality Exam", "Evaluate hallucination rate, evals, and regressions", Icons.Default.Assessment, YaadTab.EXAM),
+        HubItem("Attack Lab & Guardrails", "Test prompt injection, fence escapes, and safe RAG", Icons.Default.Security, YaadTab.ATTACK),
     )
 
     Surface(
