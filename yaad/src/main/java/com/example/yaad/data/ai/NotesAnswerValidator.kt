@@ -5,7 +5,6 @@ import org.json.JSONObject
 
 /**
  * Responsible for validating and grounding AI responses against retrieved sources.
- * Refactored using Extract Class principle (refactoring.guru).
  */
 class NotesAnswerValidator {
     fun validate(json: String, sources: List<Source>): NotesAnswer {
