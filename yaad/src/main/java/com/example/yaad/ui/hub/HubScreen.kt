@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
@@ -56,6 +57,7 @@ fun HubScreen(
         HubItem("Agent Memory", "Review and manage saved user preferences", Icons.Default.Storage, YaadTab.MEMORY),
         HubItem("AI Quality Exam", "Evaluate hallucination rate, evals, and regressions", Icons.Default.Assessment, YaadTab.EXAM),
         HubItem("Attack Lab & Guardrails", "Test prompt injection, fence escapes, and safe RAG", Icons.Default.Security, YaadTab.ATTACK),
+        HubItem("Token Costs & Caching", "Monitor API spend, usage limits, and cache hit rates", Icons.Default.MonetizationOn, YaadTab.COSTS),
     )
 
     Surface(

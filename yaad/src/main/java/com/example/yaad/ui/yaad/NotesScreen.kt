@@ -63,6 +63,7 @@ import com.example.yaad.ui.agent.AgentScreen
 import com.example.yaad.ui.ask.AskScreen
 import com.example.yaad.ui.assistant.AssistantScreen
 import com.example.yaad.ui.attack.AttackScreen
+import com.example.yaad.ui.costs.CostsScreen
 import com.example.yaad.ui.eval.ExamScreen
 import com.example.yaad.ui.hub.HubScreen
 import com.example.yaad.ui.meaninglab.MeaningLabScreen
@@ -83,7 +84,7 @@ fun NotesScreen(
     modifier: Modifier = Modifier,
 ) {
     val isSubFeature = state.activeTab in listOf(
-        YaadTab.SEARCH, YaadTab.ASK, YaadTab.MEANING_LAB, YaadTab.AGENT, YaadTab.MEMORY, YaadTab.EXAM, YaadTab.ATTACK
+        YaadTab.SEARCH, YaadTab.ASK, YaadTab.MEANING_LAB, YaadTab.AGENT, YaadTab.MEMORY, YaadTab.EXAM, YaadTab.ATTACK, YaadTab.COSTS
     )
 
     Scaffold(
@@ -104,6 +105,7 @@ fun NotesScreen(
                             YaadTab.MEMORY -> "Agent Memory"
                             YaadTab.EXAM -> "AI Quality Exam"
                             YaadTab.ATTACK -> "Attack Lab"
+                            YaadTab.COSTS -> "Token Costs & Caching"
                         },
                         fontWeight = FontWeight.Bold,
                     )
@@ -312,6 +314,18 @@ fun NotesScreen(
                         .consumeWindowInsets(innerPadding),
                 ) {
                     AttackScreen(
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            YaadTab.COSTS -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    CostsScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

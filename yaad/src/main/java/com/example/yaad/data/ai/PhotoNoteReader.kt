@@ -11,6 +11,8 @@ import com.google.firebase.ai.type.GenerateContentResponse
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.example.yaad.data.ai.cost.globalCostMeter
+import com.example.yaad.data.ai.cost.cost
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 
@@ -74,12 +76,14 @@ class DefaultPhotoNoteReader(
 
     suspend fun askAboutPhoto(photo: Bitmap): GenerateContentResponse =
         withRetry {
-            photoReader.generateContent(
+            val reply = photoReader.generateContent(
                 content {
                     image(photo)
                     text("Today is ${todayProvider()}. Turn this photo into a note.")
                 }
             )
+            reply.usageMetadata?.let { globalCostMeter.record(it.cost("photo_note", GEMINI_MODEL)) }
+            reply
         }
 
     override suspend fun readPhoto(uriString: String): PhotoResult =
