@@ -1,7 +1,8 @@
 package com.example.yaad.data.ai
 
 import com.example.yaad.data.ai.cost.globalCostMeter
-import com.example.yaad.data.ai.cost.metered
+import com.example.yaad.data.ai.observability.globalRecentCalls
+import com.example.yaad.data.ai.observability.observed
 import com.example.yaad.data.note.NoteDao
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
@@ -89,8 +90,10 @@ class DefaultRagRepository(
         }
         onStage("Reading ${sources.size} notes…", sources.size)
         val prompt = buildPrompt(question, sources)
-        val reply = withRetry<GenerateContentResponse> {
-            notesModel.metered("rag_ask", GEMINI_MODEL, globalCostMeter, prompt)
+        val reply = withRetry {
+            observed("rag_ask", GEMINI_MODEL, globalRecentCalls, globalCostMeter) {
+                notesModel.generateContent(prompt)
+            }
         }
         return validator.validate(reply.text.orEmpty(), sources)
     }
