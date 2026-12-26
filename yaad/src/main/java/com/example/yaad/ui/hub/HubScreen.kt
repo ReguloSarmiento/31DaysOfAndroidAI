@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Science
@@ -58,6 +59,7 @@ fun HubScreen(
         HubItem("AI Quality Exam", "Evaluate hallucination rate, evals, and regressions", Icons.Default.Assessment, YaadTab.EXAM),
         HubItem("Attack Lab & Guardrails", "Test prompt injection, fence escapes, and safe RAG", Icons.Default.Security, YaadTab.ATTACK),
         HubItem("Token Costs & Caching", "Monitor API spend, usage limits, and cache hit rates", Icons.Default.MonetizationOn, YaadTab.COSTS),
+        HubItem("AI Health & Observability", "Monitor call telemetry, error rates, latencies, and metrics", Icons.Default.HealthAndSafety, YaadTab.HEALTH),
     )
 
     Surface(

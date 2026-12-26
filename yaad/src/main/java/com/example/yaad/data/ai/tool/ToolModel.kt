@@ -1,6 +1,9 @@
 package com.example.yaad.data.ai.tool
 
 import com.example.yaad.data.ai.GEMINI_MODEL
+import com.example.yaad.data.ai.cost.globalCostMeter
+import com.example.yaad.data.ai.observability.globalRecentCalls
+import com.example.yaad.data.ai.observability.observed
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -32,11 +35,15 @@ fun toolModel(tools: List<YaadTool>, extraRules: String = ""): GenerativeModel =
 
 suspend fun askOnce(message: String, runner: ToolRunner): String {
     val chat = toolModel(runner.tools).startChat()
-    val first = chat.sendMessage(message)
+    val first = observed("agent", GEMINI_MODEL, globalRecentCalls, globalCostMeter) {
+        chat.sendMessage(message)
+    }
     if (first.functionCalls.isEmpty()) return first.text.orEmpty()
     val results = first.functionCalls.map { call ->
         FunctionResponsePart(call.name, runner.run(call), call.id)
     }
-    val second = chat.sendMessage(content { results.forEach { part(it) } })
+    val second = observed("agent", GEMINI_MODEL, globalRecentCalls, globalCostMeter) {
+        chat.sendMessage(content { results.forEach { part(it) } })
+    }
     return second.text ?: "The model wants another tool. That's Day 20."
 }
