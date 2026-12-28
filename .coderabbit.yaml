@@ -1,0 +1,16 @@
+language: en-US
+reviews:
+  profile: chill
+  auto_review:
+    enabled: true
+  path_instructions:
+    - path: "yaad/src/main/**/*.kt"
+      instructions: |
+        This is an Android app that calls Gemini.
+        - Every AI call must go through AiToolkit or observed().
+        - Flag any log of a prompt, an answer, note text or an exception message.
+        - Flag amounts or dates shown on screen that come from model output instead of Room.
+        - Every change to user data must go through ApprovalGate.
+    - path: "yaad/src/test/**/*.kt"
+      instructions: |
+        Tests must not call the network or a real model. Prefer fakes over mocks.

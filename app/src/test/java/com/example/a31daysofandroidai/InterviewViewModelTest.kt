@@ -74,7 +74,7 @@ class InterviewViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(Screen.Setup, state.screen)
         assertFalse(state.isGenerating)
-        assertEquals("Network unavailable", state.errorMessage)
+        assertEquals("Something went wrong. Tap Retry.", state.errorMessage)
         assertTrue(state.messages.isEmpty())
     }
 
@@ -111,7 +111,7 @@ class InterviewViewModelTest {
         assertEquals(1, state.questionNumber)
         assertEquals(1, state.messages.size)
         assertFalse(state.isGenerating)
-        assertEquals("Submit failed", state.errorMessage)
+        assertEquals("Something went wrong. Tap Retry.", state.errorMessage)
     }
 
     @Test

@@ -16,11 +16,15 @@ class NotesRetriever(
         val hits = try {
             indexProvider().search(question, k = 5)
                 .filter { it.cosine >= MIN_SCORE || it.words >= 2 }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            println("GATHER SEARCH EXCEPTION: ${e.message}")
             emptyList()
         }
+        println("GATHER hits=$hits")
         return hits.mapNotNull { hit ->
-            notesProvider().byId(hit.noteId)?.let { it to hit.text }
+            val note = notesProvider().byId(hit.noteId)
+            println("GATHER hit.noteId=${hit.noteId}, foundNote=$note")
+            note?.let { it to hit.text }
         }.mapIndexed { i, (note, text) -> Source(i + 1, note, text) }
     }
 }

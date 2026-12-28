@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 /**
  * Manages semantic indexing, vector search, keyword search, and hybrid search using Reciprocal Rank Fusion.
  */
-class NoteIndex(
+open class NoteIndex(
     private val notes: NoteDao,
     private val chunks: ChunkDao,
     private val embedder: Embedder,
@@ -55,7 +55,7 @@ class NoteIndex(
     suspend fun byWords(query: String, k: Int = 5): List<Hit> =
         score(query).filter { it.words > 0 }.sortedByDescending { it.words }.take(k)
 
-    suspend fun search(query: String, k: Int = 5): List<Hit> {
+    open suspend fun search(query: String, k: Int = 5): List<Hit> {
         val hits = score(query)
         val meaning = hits.sortedByDescending { it.cosine }.take(20)
         val words = hits.filter { it.words > 0 }.sortedByDescending { it.words }.take(20)
