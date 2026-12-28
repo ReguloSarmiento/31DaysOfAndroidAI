@@ -67,6 +67,7 @@ import com.example.yaad.ui.costs.CostsScreen
 import com.example.yaad.ui.eval.ExamScreen
 import com.example.yaad.ui.health.HealthScreen
 import com.example.yaad.ui.hub.HubScreen
+import com.example.yaad.ui.week.WeekScreen
 import com.example.yaad.ui.meaninglab.MeaningLabScreen
 import com.example.yaad.ui.memory.MemoryScreen
 import com.example.yaad.ui.search.SearchScreen
@@ -85,7 +86,7 @@ fun NotesScreen(
     modifier: Modifier = Modifier,
 ) {
     val isSubFeature = state.activeTab in listOf(
-        YaadTab.SEARCH, YaadTab.ASK, YaadTab.MEANING_LAB, YaadTab.AGENT, YaadTab.MEMORY, YaadTab.EXAM, YaadTab.ATTACK, YaadTab.COSTS, YaadTab.HEALTH
+        YaadTab.SEARCH, YaadTab.ASK, YaadTab.MEANING_LAB, YaadTab.AGENT, YaadTab.MEMORY, YaadTab.EXAM, YaadTab.ATTACK, YaadTab.COSTS, YaadTab.HEALTH, YaadTab.WEEK
     )
 
     Scaffold(
@@ -108,6 +109,7 @@ fun NotesScreen(
                             YaadTab.ATTACK -> "Attack Lab"
                             YaadTab.COSTS -> "Token Costs & Caching"
                             YaadTab.HEALTH -> "AI Health & Observability"
+                            YaadTab.WEEK -> "This Week (Generative UI)"
                         },
                         fontWeight = FontWeight.Bold,
                     )
@@ -341,6 +343,23 @@ fun NotesScreen(
                 ) {
                     HealthScreen(
                         modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            YaadTab.WEEK -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    WeekScreen(
+                        modifier = Modifier.fillMaxSize(),
+                        onOpenNote = { noteId ->
+                            state.notes.find { it.id == noteId }?.let {
+                                onEvent(YaadUiEvent.OpenNoteDetail(it))
+                            }
+                        },
                     )
                 }
             }
