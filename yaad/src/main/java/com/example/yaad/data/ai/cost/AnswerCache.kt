@@ -21,10 +21,13 @@ class AnswerCache(
     suspend fun get(question: String, notesVersion: Long): NotesAnswer? {
         val v = embed(question)
         val best = entries.filter { it.notesVersion == notesVersion }.maxByOrNull { cosine(v, it.vector) }
-        return best?.takeIf { cosine(v, it.vector) >= threshold }?.answer?.also { hits++ }
+        val cosineSim = best?.let { cosine(v, it.vector) } ?: -1f
+        println("CACHE GET: q=$question, v=$notesVersion, entries=${entries.size}, bestCosine=$cosineSim, threshold=$threshold")
+        return best?.takeIf { cosineSim >= threshold }?.answer?.also { hits++ }
     }
 
     suspend fun put(question: String, notesVersion: Long, answer: NotesAnswer) {
+        println("CACHE PUT: q=$question, v=$notesVersion, answer=$answer")
         if (answer !is NotesAnswer.Grounded) return
         entries.addLast(Entry(embed(question), notesVersion, answer))
         if (entries.size > max) entries.removeFirst()

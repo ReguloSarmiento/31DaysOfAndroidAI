@@ -67,6 +67,7 @@ import com.example.yaad.ui.costs.CostsScreen
 import com.example.yaad.ui.eval.ExamScreen
 import com.example.yaad.ui.health.HealthScreen
 import com.example.yaad.ui.hub.HubScreen
+import com.example.yaad.ui.production.ProductionScreen
 import com.example.yaad.ui.week.WeekScreen
 import com.example.yaad.ui.meaninglab.MeaningLabScreen
 import com.example.yaad.ui.memory.MemoryScreen
@@ -86,7 +87,7 @@ fun NotesScreen(
     modifier: Modifier = Modifier,
 ) {
     val isSubFeature = state.activeTab in listOf(
-        YaadTab.SEARCH, YaadTab.ASK, YaadTab.MEANING_LAB, YaadTab.AGENT, YaadTab.MEMORY, YaadTab.EXAM, YaadTab.ATTACK, YaadTab.COSTS, YaadTab.HEALTH, YaadTab.WEEK
+        YaadTab.SEARCH, YaadTab.ASK, YaadTab.MEANING_LAB, YaadTab.AGENT, YaadTab.MEMORY, YaadTab.EXAM, YaadTab.ATTACK, YaadTab.COSTS, YaadTab.HEALTH, YaadTab.WEEK, YaadTab.PRODUCTION
     )
 
     Scaffold(
@@ -110,6 +111,7 @@ fun NotesScreen(
                             YaadTab.COSTS -> "Token Costs & Caching"
                             YaadTab.HEALTH -> "AI Health & Observability"
                             YaadTab.WEEK -> "This Week (Generative UI)"
+                            YaadTab.PRODUCTION -> "Production Dashboard"
                         },
                         fontWeight = FontWeight.Bold,
                     )
@@ -360,6 +362,19 @@ fun NotesScreen(
                                 onEvent(YaadUiEvent.OpenNoteDetail(it))
                             }
                         },
+                    )
+                }
+            }
+            YaadTab.PRODUCTION -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    ProductionScreen(
+                        modifier = Modifier.fillMaxSize(),
+                        onTabSelected = { onEvent(YaadUiEvent.SwitchTab(it)) },
                     )
                 }
             }

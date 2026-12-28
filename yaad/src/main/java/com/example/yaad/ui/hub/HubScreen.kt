@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
@@ -62,6 +63,7 @@ fun HubScreen(
         HubItem("Token Costs & Caching", "Monitor API spend, usage limits, and cache hit rates", Icons.Default.MonetizationOn, YaadTab.COSTS),
         HubItem("AI Health & Observability", "Monitor call telemetry, error rates, latencies, and metrics", Icons.Default.HealthAndSafety, YaadTab.HEALTH),
         HubItem("This Week (Generative UI)", "AI-designed dynamic UI blocks from your notes", Icons.Default.Dashboard, YaadTab.WEEK),
+        HubItem("Production Dashboard", "Demo mode, production metrics, and debug screens", Icons.Default.RocketLaunch, YaadTab.PRODUCTION),
     )
 
     Surface(
